@@ -114,3 +114,7 @@ wrangler.jsonc           自行部署配置
 ## 许可证
 
 项目原创代码使用 [MIT](LICENSE)。依赖保留各自许可证，参见 [第三方声明](THIRD_PARTY_NOTICES.md)。第三方 IP 数据、服务名称与品牌标识不因本项目许可证而获得额外授权。
+
+## Network speed test
+
+Download/upload throughput, HTTPS latency, jitter, manual start/stop, bounded data budgets and local history: [method and privacy](docs/network-speed-test.md).
