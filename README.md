@@ -1,2 +1,116 @@
-# ip-lens
-Open-source IP ownership, approximate geolocation, residential/datacenter classification and browser-based service diagnostics.
+# IP Lens · 网络洞察
+
+一个开源的中文 IP 诊断面板：查看公网 IP、运营商、ASN、近似地区和家宽 / 机房线索，并直接从访问者浏览器测量主流服务的连通性与 HTTPS 响应时间。
+
+IP ownership, network classification, approximate geolocation, and browser-based service diagnostics. Built with React, Vinext and Cloudflare Workers. Licensed under MIT.
+
+**[在线体验](https://ip-lens-jr-1113.ipbgp-llc-6836.chatgpt.site)** · [检测方法](#检测结果的含义) · [贡献指南](CONTRIBUTING.md) · [MIT 许可证](LICENSE)
+
+## 功能
+
+- 自动识别当前公网出口，也可查询指定的公网 IPv4 / IPv6。
+- 区分 ISP、ASN 运营组织、ASN 注册国家、地址段分配持有者与 CIDR 网段。
+- 展示国家、省州、城市、邮编、洲、时区及近似经纬度；地图按需打开。
+- 根据数据库字段识别机房、移动和疑似家宽；名称推断附有较低置信度说明。
+- 测量 Google、YouTube、ChatGPT、Claude、GitHub、Netflix、Spotify、X、Reddit、Wikipedia、Bing、TikTok 共 12 个服务。
+- 支持多次采样、并发、取消、服务筛选、手动可用性记录、浏览器历史及 JSON 导出。
+- 响应式界面，无需数据库或用户账户即可自行部署。
+
+## 快速开始
+
+需要 Node.js **22.13 或更新版本**和 npm。
+
+```sh
+npm ci
+npm run dev
+```
+
+打开终端打印的本地地址。无需 API Key 即可查询基础数据；数据源缺失的字段会显示为“未知”。项目不依赖 ChatGPT 登录、Sites 插件或任何个人站点配置。
+
+```sh
+npm test             # 核心测量、校验、归属与来源合并测试
+npm run typecheck    # TypeScript 检查
+npm run build        # 构建浏览器资源与 Cloudflare Worker
+npm start            # 在本地运行构建产物
+```
+
+## 可选 API Key
+
+查询使用 [ipapi.is](https://ipapi.is/developers.html)，并在需要时向 [ipwho.is](https://ipwhois.io/documentation) 请求补充数据。匿名套餐可能缺少网络类型和风险字段，具体字段与额度以[数据源说明](https://ipapi.is/free-tier.html)为准。
+
+本地配置：
+
+```sh
+cp .dev.vars.example .dev.vars
+```
+
+在未提交的 `.dev.vars` 中设置 `IPAPI_IS_KEY`。也可以在页面“检测设置”中输入本次页面会话使用的 Key。会话 Key 优先于部署级 Key，不会写入浏览器历史或导出报告。源码中的查询逻辑不主动记录 Key；第三方与托管平台的日志政策由各平台决定。
+
+## 部署到 Cloudflare Workers
+
+1. 在 `wrangler.jsonc` 中设置自己的 Worker 名称。
+2. 登录自己的 Cloudflare 账户：`npx wrangler login`。
+3. 运行 `npm run deploy`。
+4. 如需部署级 API Key，在该 Worker 的控制台设置 `IPAPI_IS_KEY` secret，并重新部署生效。
+
+构建输出位于 `dist/client` 和 `dist/server`。发布命令使用构建自动生成的 `dist/server/wrangler.json`，而非直接发布源码入口。`.dev.vars` 只用于本地，不会自动成为线上 secret。
+
+公开服务可以先不配置共享 Key，使用基础数据。配置共享 Key 时，所有访客会共享其额度；实际开放流量前应在托管层配置请求限流。接口的 Origin 校验仅约束浏览器来源，不是身份验证或可靠的防刷机制。
+
+## 检测结果的含义
+
+### 运营商和网络类型
+
+`organization` 是地址段分配持有者，可能是客户或转售商；`asnOrganization` 是 ASN 运营组织。数据源明确提供 ISP 时使用该字段，否则以 ASN 组织作参考并标注 `ispBasis: "asn"`，不会用地址持有者冒充 ISP。
+
+分类依据包含机房 / 移动标记及 ASN 类型。只靠名称推断时标为“疑似”并附低置信度。ISP 地址也可能用于企业宽带或代理，不能据此证明真实家庭接入。缺失的代理、VPN 等风险标记保留 `null`，不等于未被标记。
+
+### 地区与来源
+
+IP 地区是数据库对地址段的近似定位，可能是运营商节点或登记地址，不是设备或个人住址定位。仅返回有效的成对经纬度；缺失的区县、邮编和网段不会推测补全。ASN 注册国与 IP 使用地区单独展示。
+
+主来源与补充来源的共同地区层级冲突时，不混合其地理字段；ASN 不一致时不拼接运营商信息。明确 ISP 只会在非空 ASN 匹配时替换 ASN 推断值。`fieldSources` 记录逐字段来源，`locationSource`、`operatorSource` 汇总来源。
+
+### 连通性、延迟与接受情况
+
+探测由**访问者浏览器直接发出**，反映当前浏览器的出口与网络路径。查询任意其他 IP 只能查询其属性，无法借此测量该远程 IP 访问网站的能力。
+
+延迟是成功 HTTPS 资源响应的采样中位数，受 DNS、TCP、TLS、缓存、连接复用、代理分流和浏览器策略影响，**不是 ICMP Ping**。失败与超时不会填成 0 ms 或模拟数据。
+
+`no-cors` 跨域响应通常无法读取 HTTP 状态和页面内容。“资源可达”不证明登录、地区、风控、AI 服务或流媒体解锁。失败也不证明 IP 被封禁。页面提供打开官网及手动记录入口；记录只代表使用者当时的实际观察。
+
+## API
+
+同源 `POST /api/ip`，请求体为 JSON：
+
+```json
+{"ip":"8.8.8.8","key":"optional-session-key"}
+```
+
+省略 `ip` 时，接口只读取 Cloudflare 的 `CF-Connecting-IP`，不会信任 `X-Forwarded-For`，也不会用服务器出口代替访问者 IP。本地若没有有效出口头，浏览器会先尝试 ipify；也可手动输入地址。
+
+拒绝内网、回环、保留地址及超过 4 KiB 的请求体。成功结果含 IP、地理、组织、分类、来源与查询时间。无 Key 结果只在 Worker 内存中按 IP 短暂缓存，最多 5 分钟、256 条；响应标为 `Cache-Control: no-store`。
+
+## 数据与隐私
+
+- 打开页面会联系 ipify 以识别浏览器公网 IP；被查询的 IP 会发送到 IP 数据服务。
+- 点击开始检测后，浏览器会请求所列服务的资源，探测请求省略登录凭证和 Referer。
+- 最近 10 次完整检测可包含 IP、归属与测量结果，仅保存在当前浏览器的 `localStorage`。
+- 导出的 JSON 包含被检测 IP 和归属信息。不要将自己的检测报告、Key 或 `.dev.vars` 提交到仓库。
+- 无需设备定位权限，不会请求 GPS 或浏览器精确位置。
+
+## 目录
+
+```text
+app/                     中文界面与 /api/ip
+components/              运营商、地区详情组件
+lib/ip-intelligence.js   公网地址校验、归属归一化与来源合并
+lib/network.js           12 个服务的浏览器测量逻辑
+tests/                   不依赖在线服务的核心测试
+worker/                  Cloudflare Worker 入口
+wrangler.jsonc           自行部署配置
+```
+
+## 许可证
+
+项目原创代码使用 [MIT](LICENSE)。依赖保留各自许可证，参见 [第三方声明](THIRD_PARTY_NOTICES.md)。第三方 IP 数据、服务名称与品牌标识不因本项目许可证而获得额外授权。

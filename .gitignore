@@ -1,0 +1,24 @@
+node_modules/
+dist/
+.next/
+.vinext/
+.wrangler/
+*.tsbuildinfo
+*.log
+.DS_Store
+
+# Runtime credentials are local. Commit only the examples.
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+!.env.example
+
+# Hosting-provider session state does not belong in this standalone project.
+.openai/
+.sites-runtime/
+.codex/
+.agents/
+outputs/
+work/
