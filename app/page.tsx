@@ -1,123 +1,268 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Activity, ArrowDownToLine, ArrowRight, ArrowUpRight, Check, CircleHelp, Clock3, Copy, ExternalLink, Globe2, History, House, Info, LayoutDashboard, List, LoaderCircle, MapPin, Network, Play, Radio, RotateCw, Search, Server, Settings2, ShieldCheck, Square, Wifi, X, Zap } from "lucide-react";
-import { SERVICES, runDiagnostics, validateIP } from "@/lib/network.js";
-import IPOwnership, { type IPOwnershipData } from "@/components/ip-ownership";
-import NetworkRisk, { type RiskData } from "@/components/network-risk";
+import { useState } from "react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  Globe2,
+  Info,
+  Search,
+  Square,
+  Zap,
+} from "lucide-react";
+import SiteHeader, { type NavSection } from "@/components/site-header";
+import IPIdentity from "@/components/ip-identity";
+import NetworkRisk from "@/components/network-risk";
+import IPOwnership from "@/components/ip-ownership";
 import SpeedTest from "@/components/speed-test";
+import ServiceDiagnostics from "@/components/service-diagnostics";
+import LensModals, { type ActiveModal } from "@/components/lens-modals";
+import { useIPLens } from "@/hooks/use-ip-lens";
+import { SERVICES } from "@/lib/network.js";
 
-type IPData = IPOwnershipData & RiskData & { ip:string; version?:string; type?:string; typeLabel?:string; confidence?:string; classificationEvidence?:string[]; detectionSource?:string };
-type Result = { id:string; status:string; latency:number|null; jitter:number|null; samples:any[]; successful:number; total:number; acceptance:string; evidence:string; measuredAt:string };
-type Report = { id:string; date:string; ip:string; lookup?:IPData|null; results:Result[]; manual:Record<string,string> };
-const categories = [{id:"all",label:"全部服务"},{id:"ai",label:"AI 工具"},{id:"video",label:"影音娱乐"},{id:"dev",label:"开发工具"},{id:"social",label:"社交平台"},{id:"search",label:"搜索引擎"}];
-const fmt = (v:number|null|undefined) => v == null ? "—" : String(Math.round(v));
-const stamp = (value:string) => new Date(value).toLocaleString("zh-CN",{hour12:false});
-
-function WorldMap() { return <svg className="world-map" viewBox="0 0 440 220" aria-hidden="true"><defs><pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="currentColor"/></pattern><mask id="land"><path fill="white" d="M32 49l33-22 31 3 15 19 35 5 10 18-22 19-25 2-10 27-20 3-9-21-27-13-5-21zm68 77 23 2 22 23-3 31-17 31-13-20-1-24-15-22zm44-103 25-9 14 13-14 25-19-8zm54 31 17-14 33 5 14 12 34-23 47 9 17 13 35 1 20 26-15 27-31-1-15 16-29-3-9 21-20-12-13-27-21-3-14-18-23 9-27-5zm25 44 34 5 19 22-12 40-17 25-20-12-4-33-15-27zm96 37 22 8 5 17-12 8-11-16zm26 38 37-13 29 19-6 23-39 1-17-16z"/></mask></defs><rect width="440" height="220" fill="url(#dots)" mask="url(#land)"/></svg> }
+const SAMPLE_IPS = ["1.1.1.1", "8.8.8.8", "2606:4700:4700::1111"] as const;
 
 export default function Home() {
-  const [ip,setIP]=useState<IPData|null>(null),[currentIP,setCurrentIP]=useState(""),[loadingIP,setLoadingIP]=useState(true),[ipError,setIPError]=useState("");
-  const [query,setQuery]=useState(""),[active,setActive]=useState("overview"),[category,setCategory]=useState("all"),[serviceQuery,setServiceQuery]=useState("");
-  const [results,setResults]=useState<Record<string,Result>>({}),[running,setRunning]=useState(false),[progress,setProgress]=useState(0),[lastRun,setLastRun]=useState("");
-  const [settings,setSettings]=useState(false),[help,setHelp]=useState(false),[historyOpen,setHistoryOpen]=useState(false),[detail,setDetail]=useState<string|null>(null);
-  const [samples,setSamples]=useState(3),[timeout,setTimeoutValue]=useState(6000),[apiKey,setApiKey]=useState(""),[toast,setToast]=useState("");
-  const [manual,setManual]=useState<Record<string,string>>({}),[reports,setReports]=useState<Report[]>([]),[listView,setListView]=useState(false);
-  const controller=useRef<AbortController|null>(null), lookupController=useRef<AbortController|null>(null), toastTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
-  const [customIP,setCustomIP]=useState(false);
-  const [speedRunning,setSpeedRunning]=useState(false);
-  const done=Object.values(results), reachable=done.filter(r=>r.status==="reachable").length;
-  const latencies=done.map(r=>r.latency).filter((v):v is number=>v!==null).sort((a,b)=>a-b);
-  const median=latencies.length?(latencies[Math.floor((latencies.length-1)/2)]+latencies[Math.ceil((latencies.length-1)/2)])/2:null;
-  const serviceList=SERVICES.filter(s=>(category==="all"||s.category===category)&&`${s.name} ${s.domain}`.toLowerCase().includes(serviceQuery.toLowerCase()));
-  const selected=SERVICES.find(s=>s.id===detail), selectedResult=detail?results[detail]:null;
-  const notify=(text:string)=>{setToast(text);if(toastTimer.current)clearTimeout(toastTimer.current);toastTimer.current=setTimeout(()=>setToast(""),3200);};
+  const lens = useIPLens();
+  const [active, setActive] = useState<NavSection>("overview");
+  const [category, setCategory] = useState("all");
+  const [serviceQuery, setServiceQuery] = useState("");
+  const [listView, setListView] = useState(false);
+  const [modal, setModal] = useState<ActiveModal>(null);
 
-  async function lookup(target="",key=apiKey) {
-    if(running||speedRunning){notify("请先停止正在进行的网络检测，再切换 IP");return;}
-    lookupController.current?.abort();const ctrl=new AbortController();lookupController.current=ctrl;setLoadingIP(true);setIPError("");setResults({});setManual({});setLastRun("");
-    let requested=target,detectedBy="服务请求出口";
-    try {
-      if(!requested) {
-        try { const response=await fetch("https://api64.ipify.org?format=json",{cache:"no-store",signal:AbortSignal.any([ctrl.signal,AbortSignal.timeout(4500)])});const data=await response.json() as {ip:string};if(!validateIP(data.ip))throw Error();requested=data.ip;detectedBy="浏览器公网出口"; }
-        catch {if(ctrl.signal.aborted)return;}
-      }
-      if(!target&&requested)setCurrentIP(requested);
-      const response=await fetch("/api/ip",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ip:requested,key}),signal:ctrl.signal});
-      const data=await response.json() as IPData & {error?:string};if(!response.ok)throw Error(data.error||"IP 查询暂时不可用");
-      if(ctrl.signal.aborted)return;
-      if(!target)setCurrentIP(data.ip);setCustomIP(!!target);setResults({});setManual({});setLastRun("");setIP({...data,detectionSource:target?"自定义 IP 查询":detectedBy});setQuery("");
-    }catch(error:any){if(!ctrl.signal.aborted&&error.name!=="AbortError"){setIP(null);setIPError(error.message||"网络连接失败，请重试");if(!target&&requested){setIP({ip:requested,version:requested.includes(":")?"IPv6":"IPv4",type:"unknown",typeLabel:"类型待确认",source:"ipify（仅公网地址）",detectionSource:detectedBy,classificationEvidence:["IP 归属数据暂不可用，连通性测试仍可运行。"]});setCustomIP(false);}}}
-    finally{if(!ctrl.signal.aborted)setLoadingIP(false);}
-  }
-  useEffect(()=>{lookup();try{const saved=JSON.parse(localStorage.getItem("iplens-reports")||"[]");if(Array.isArray(saved))setReports(saved.slice(0,10));}catch{}return()=>{controller.current?.abort();lookupController.current?.abort();};},[]);
-  async function start() {
-    if(running){controller.current?.abort();return;}
-    if(speedRunning){notify("网络测速进行中，请完成或停止后再测试服务连通性");return;}
-    if(customIP){notify("请先返回当前出口，再测试当前浏览器网络");return;}
-    if(!currentIP){notify("先识别当前公网 IP，再开始检测");return;}
-    const ctrl=new AbortController();controller.current=ctrl;setRunning(true);setResults({});setManual({});setProgress(0);setLastRun("");
-    try {
-      const all=await runDiagnostics({signal:ctrl.signal,samples,timeout,concurrency:4,onResult:(r:Result)=>setResults(prev=>({...prev,[r.id]:r})),onProgress:({completed}:{completed:number})=>setProgress(completed)});
-      const date=new Date().toISOString();setLastRun(date);const report={id:date,date,ip:currentIP,lookup:ip,results:all,manual:{}} as Report;
-      setReports(prev=>{const next=[report,...prev].slice(0,10);try{localStorage.setItem("iplens-reports",JSON.stringify(next));}catch{}return next;});notify("检测完成，结果已保存在此浏览器");
-    }catch(error:any){notify(error.name==="AbortError"?"已停止，保留已完成的测量":"检测中断，请检查网络后重试");}
-    finally{setRunning(false);}
-  }
-  function navigate(section:string){setActive(section);if(section==="history"){setHistoryOpen(true);return;}document.getElementById(section)?.scrollIntoView({behavior:"smooth",block:"start"});}
-  async function copyIP(){if(!ip?.ip)return;try{await navigator.clipboard.writeText(ip.ip);notify("IP 地址已复制");}catch{notify("复制失败，可选中 IP 地址手动复制");}}
-  function exportReport(report?:Report){const payload=report||{date:lastRun||new Date().toISOString(),ip:currentIP,lookup:ip,complete:done.length===SERVICES.length,results:done,manual,method:"Browser HTTPS fetch; opaque response does not verify service acceptance; latency is request duration, not ICMP RTT."};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=`ip-lens-${new Date().toISOString().slice(0,10)}.json`;a.click();URL.revokeObjectURL(url);notify("检测报告已导出");}
-  function exportOwnership(){if(!ip)return;const payload={exportedAt:new Date().toISOString(),lookup:ip,note:"IP 地区为数据库近似位置，可能对应运营商节点或登记地址，不代表设备精确位置。"};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=`ip-ownership-${ip.ip.replaceAll(":","-")}.json`;a.click();URL.revokeObjectURL(url);notify("运营商与地区详情已导出");}
-  function recordManual(id:string,value:string){setManual(prev=>({...prev,[id]:value}));if(lastRun)setReports(prev=>{const next=prev.map(r=>r.id===lastRun?{...r,manual:{...r.manual,[id]:value}}:r);try{localStorage.setItem("iplens-reports",JSON.stringify(next));}catch{}return next;});}
-  useEffect(()=>{const esc=(e:KeyboardEvent)=>{if(e.key==="Escape"){setSettings(false);setHelp(false);setHistoryOpen(false);setDetail(null);}};window.addEventListener("keydown",esc);return()=>window.removeEventListener("keydown",esc);},[]);
-  const identity = loadingIP ? null : ip;
-  const typeIcon=identity?.type==="datacenter"?<Server size={24}/>:identity?.type==="residential"?<House size={24}/>:(identity?.type==="mobile"||identity?.type==="wireless")?<Radio size={24}/>:<Network size={24}/>;
+  const busy = lens.running || lens.speedRunning;
 
-  return <div className="app-shell" id="overview">
-    <header className="site-header">
-      <div className="header-inner">
-        <a className="brand" href="#overview" aria-label="IP Lens 首页"><span className="brand-icon"><Globe2 size={25}/></span><span>IP<span className="brand-light">LENS</span></span></a>
-        <nav className="header-nav" aria-label="主导航">{[{id:"overview",name:"网络概览"},{id:"identity",name:"IP 归属"},{id:"services",name:"服务测试"},{id:"speed-test",name:"网络测速"},{id:"history",name:"检测记录"}].map(item=><button key={item.id} className={active===item.id?"nav-item active":"nav-item"} onClick={()=>navigate(item.id)} aria-current={active===item.id?"page":undefined}><span>{item.name}</span>{item.id==="services"&&<span className="nav-count">12</span>}</button>)}</nav>
-        <div className="header-tools"><a className="header-source" href="https://github.com/satoshi061031-cjr/ip-lens" target="_blank" rel="noreferrer">GitHub <ArrowUpRight size={13}/></a><button className="icon-btn" aria-label="查看检测说明" onClick={()=>setHelp(true)}><CircleHelp size={18}/></button><button className="icon-btn" aria-label="打开检测设置" onClick={()=>setSettings(true)}><Settings2 size={18}/></button></div>
-      </div>
-    </header>
-    <div className="main-shell">
-      <main>
-        <section className="page-heading"><div className="hero-copy"><div className="hero-wordmark">IP LENS</div><div className="eyebrow">NETWORK INTELLIGENCE</div><h1>你的 IP，<span>一目了然。</span></h1><p className="hero-description">看清网络身份，感知每一次连接。<br/>从 IP 归属到全球服务，在这里找到答案。</p></div><div className="hero-actions"><button className={`primary-btn ${running?"stop-btn":""}`} onClick={start} disabled={loadingIP||customIP||!currentIP||speedRunning}>{running?<Square size={15}/>:<Zap size={17}/>}<span>{running?`停止检测 · ${progress}/12`:"检测服务连通"}</span>{!running&&<ArrowRight size={16}/>}</button><p className="hero-caption"><span className="live-dot"/> 从当前浏览器网络出发</p></div></section>
-        <form className="lookup-bar" onSubmit={e=>{e.preventDefault();if(!validateIP(query.trim())){notify("请输入有效的 IPv4 或 IPv6 地址");return;}lookup(query.trim());}}><Search size={18}/><input aria-label="查询 IP 地址" placeholder="输入 IPv4 / IPv6 地址，查询网络属性…" value={query} onChange={e=>setQuery(e.target.value)} maxLength={60}/><span className="key-hint">IPv4 / IPv6</span><button type="submit" disabled={loadingIP||running||speedRunning}>查询 IP <ArrowRight size={14}/></button></form>
-        {ipError&&<div className="notice error"><Info size={17}/><span>{ipError}</span><button onClick={()=>lookup()}>重新识别</button></div>}
-        {customIP&&<div className="notice"><Info size={17}/><span>当前查看自定义 IP。连通性测试仅适用于当前浏览器的出口。</span><button onClick={()=>lookup()}>返回当前出口</button></div>}
-        <section className="identity-grid" id="identity">
-          <div className="panel ip-card"><div className="panel-top"><span className="card-label"><Globe2 size={16}/> {customIP?"IP 地址查询":"当前公网 IP"}</span><span className="pill neutral">{ip?.version||"AUTO"}</span></div><div className="ip-main"><div className={`ip-address ${ip?.ip?.includes(":")?"ipv6":""}`}>{loadingIP?<span className="loading-text">正在识别网络<LoaderCircle size={25} className="spin"/></span>:ip?.ip||"暂未识别"}<button className="copy-btn" aria-label="复制 IP 地址" onClick={copyIP} disabled={!ip}><Copy size={18}/></button></div><div className="ip-location"><MapPin size={15}/><span>{ip?[ip.country,ip.region,ip.city].filter((v,i,a)=>v&&a.indexOf(v)===i).join(" · ")||"位置信息暂不可用":"正在定位网络归属"}</span>{ip&&<><span className="location-dot"/><span className="muted">{ip.detectionSource}</span></>}</div></div><div className="ip-details"><div><span>{ip?.ispBasis==="asn"?"运营商参考（ASN）":"网络运营商（ISP）"}</span><strong title={ip?.isp||undefined}>{ip?.isp||"未知"}</strong></div><div><span>自治系统 ASN</span><strong>{ip?.asn?String(ip.asn).startsWith("AS")?ip.asn:`AS${ip.asn}`:"—"}</strong></div><div><span>所在时区</span><strong>{ip?.timezone||"—"}</strong></div></div><WorldMap/><div className="ip-source"><span className="tiny-dot"/> {ip?`数据来源 ${ip.source||"IP 数据库"}`:"连接公开 IP 数据源"}<button onClick={()=>lookup()} disabled={loadingIP||running||speedRunning} aria-label="刷新当前 IP"><RotateCw size={12} className={loadingIP?"spin":""}/> 刷新</button></div></div>
-          <div className="panel type-card">
-            <div className="panel-top"><span className="card-label">网络身份</span><button className="icon-btn small" onClick={()=>setHelp(true)} aria-label="查看网络分类说明"><Info size={16}/></button></div>
-            <div className={`type-symbol ${identity?.type==="datacenter"?"server":""}`}>{typeIcon}<span className="symbol-check">{identity?.confidence==="low"||identity?.type==="unknown"||!identity?<Info size={10}/>:<Check size={10}/>}</span></div>
-            <h2>{loadingIP?"识别中":identity?.typeLabel||"类型待确认"}</h2>
-            <span className={`pill ${identity?.type==="unknown"||!identity||identity?.confidence==="low"?"neutral":"green"}`}>{!identity||identity.type==="unknown"?"等待数据支持":identity.confidence==="low"?"名称推断 · 待核验":identity.classificationSource||"数据库分类参考"}</span>
-            <p>{loadingIP?"正在核对地址段用途…":identity?.classificationEvidence?.[0]||"暂无足够的网络类型数据。"}</p>
-            <button className="text-link" onClick={()=>setHelp(true)}>查看判断依据</button>
+  function navigate(section: NavSection) {
+    setActive(section);
+    if (section === "history") {
+      setModal({ type: "history" });
+      return;
+    }
+    document
+      .getElementById(section)
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  return (
+    <div className="app-shell" id="overview">
+      <SiteHeader
+        active={active}
+        onNavigate={navigate}
+        onOpenHelp={() => setModal({ type: "help" })}
+        onOpenSettings={() => setModal({ type: "settings" })}
+      />
+
+      <div className="main-shell">
+        <main>
+          <section className="page-heading">
+            <div className="hero-copy">
+              <div className="hero-wordmark">
+                <span className="live-dot" />
+                <span>IP LENS · NETWORK INTELLIGENCE</span>
+              </div>
+              <h1>
+                你的 IP，<span>一目了然。</span>
+              </h1>
+              <p className="hero-description">
+                看清网络身份，感知每一次连接。从公网归属、风险画像到吞吐测速与全球服务连通，给出有据可查的实时答案。
+              </p>
+            </div>
+
+            <div className="hero-actions">
+              <button
+                type="button"
+                className={`primary-btn ${lens.running ? "stop-btn" : ""}`}
+                onClick={lens.startDiagnostics}
+                disabled={
+                  lens.loadingIP ||
+                  lens.customIP ||
+                  !lens.currentIP ||
+                  lens.speedRunning
+                }
+              >
+                {lens.running ? (
+                  <Square size={15} aria-hidden="true" />
+                ) : (
+                  <Zap size={16} aria-hidden="true" />
+                )}
+                <span>
+                  {lens.running
+                    ? `停止检测 · ${lens.progress}/${SERVICES.length}`
+                    : "检测服务连通"}
+                </span>
+                {!lens.running && <ArrowRight size={16} aria-hidden="true" />}
+              </button>
+              <p className="hero-caption">
+                <span className="live-dot" />
+                <span>从当前浏览器网络直接测量</span>
+              </p>
+            </div>
+          </section>
+
+          <div className="lookup-wrap">
+            <form
+              className="lookup-bar"
+              onSubmit={(e) => {
+                e.preventDefault();
+                lens.submitQuery();
+              }}
+            >
+              <Search size={18} aria-hidden="true" />
+              <input
+                aria-label="查询 IP 地址"
+                placeholder="输入任意公网 IPv4 / IPv6 地址，查询归属与风险…"
+                value={lens.query}
+                onChange={(e) => lens.setQuery(e.target.value)}
+                maxLength={60}
+              />
+              <span className="key-hint">IPv4 / IPv6</span>
+              <button type="submit" disabled={lens.loadingIP || busy}>
+                <span>查询 IP</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </button>
+            </form>
+
+            <div className="sample-ips" aria-label="快捷示例 IP">
+              <span>快速查询示例：</span>
+              {SAMPLE_IPS.map((sample) => (
+                <button
+                  key={sample}
+                  type="button"
+                  className="sample-chip"
+                  disabled={lens.loadingIP || busy}
+                  onClick={() => lens.submitQuery(sample)}
+                >
+                  {sample}
+                </button>
+              ))}
+            </div>
           </div>
-        </section>
-        <NetworkRisk data={ip} loading={loadingIP}/>
-        <IPOwnership data={loadingIP?null:ip} loading={loadingIP} onExport={ip&&!loadingIP?exportOwnership:undefined}/>
-        <section className="stats-grid" aria-label="检测统计"><div className="stat-card"><span className="stat-icon green-bg"><Wifi size={19}/></span><div><span>服务可达</span><strong>{done.length?reachable:"—"}<small> / 12</small></strong></div><span className="stat-note">{running?"测试进行中":"个主流服务"}</span></div><div className="stat-card"><span className="stat-icon blue-bg"><Zap size={19}/></span><div><span>响应中位数</span><strong>{fmt(median)}<small> ms</small></strong></div><span className="stat-note">HTTPS 请求</span></div><div className="stat-card"><span className="stat-icon purple-bg"><ShieldCheck size={19}/></span><div><span>代理 / VPN 标记</span><strong className="stat-word">{loadingIP?"检测中":ip?.signals?.proxy||ip?.signals?.vpn?"已标记":ip?.signals?.proxy===false&&ip?.signals?.vpn===false?"未检出":"待确认"}</strong></div><span className="stat-note">数据库信息</span></div><div className="stat-card"><span className="stat-icon amber-bg"><Clock3 size={19}/></span><div><span>最近检测</span><strong className="stat-word">{running?"进行中":lastRun?new Date(lastRun).toLocaleTimeString("zh-CN",{hour12:false}):"尚未开始"}</strong></div><span className="stat-note">{samples} 次采样 / 服务</span></div></section>
-        <SpeedTest disabled={running||loadingIP} onRunningChange={setSpeedRunning} sourceIP={currentIP||undefined}/>
-        <section className="services-section" id="services"><div className="section-heading"><div><h2>主流服务连通性 <span className="count-badge">12</span></h2><p>从当前浏览器出发，查看各个服务的连接表现。</p></div><button className="outline-btn" onClick={()=>exportReport()} disabled={!done.length}><ArrowDownToLine size={15}/> 导出报告</button></div>
-          <div className="service-toolbar"><div className="tabs" role="tablist" aria-label="服务分类">{categories.map(c=><button role="tab" aria-selected={category===c.id} key={c.id} className={category===c.id?"selected":""} onClick={()=>setCategory(c.id)}>{c.label}</button>)}</div><div className="filter-tools"><div className="service-search"><Search size={14}/><input value={serviceQuery} onChange={e=>setServiceQuery(e.target.value)} placeholder="搜索服务" aria-label="搜索服务"/></div><button className={`icon-btn ${listView?"selected":""}`} onClick={()=>setListView(!listView)} aria-label={listView?"切换卡片视图":"切换列表视图"}>{listView?<LayoutDashboard size={17}/>:<List size={17}/>}</button></div></div>
-          {running&&<div className="test-progress" role="progressbar" aria-label="检测进度" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={12}><i style={{width:`${progress/12*100}%`}}/></div>}
-          <div className={`service-grid ${listView?"list-view":""}`}>{serviceList.map(service=>{const r=results[service.id];const good=r?.status==="reachable";return <button className="service-card" key={service.id} onClick={()=>setDetail(service.id)}><div className="service-card-top"><span className={`service-logo logo-${service.id}`} style={{"--logo-color":["github","x","wikipedia"].includes(service.id)?"#c6b4f0":service.color} as React.CSSProperties}>{service.id==="youtube"?<Play size={19} fill="currentColor"/>:service.id==="chatgpt"?<Network size={22}/>:service.id==="github"?<svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.86c-2.78.6-3.37-1.18-3.37-1.18-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.64-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03A9.6 9.6 0 0 1 12 6.82a9.6 9.6 0 0 1 2.5.34c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg>:service.initials}</span><div className="service-name"><h3>{service.name}</h3><span>{service.domain}</span></div><ArrowUpRight size={15} className="card-arrow"/></div><div className="service-result"><span className={`service-status ${good?"good":r?"uncertain":""}`}>{running&&!r?<LoaderCircle size={11} className="spin"/>:<i/>}{r?(good?"资源可达":r.status==="timeout"?"请求超时":"连接未确认"):running?"正在检测":"等待检测"}</span><span className={`latency ${good?"good":""}`}>{fmt(r?.latency)}<small> ms</small></span></div><div className="service-card-bottom"><span>{manual[service.id]==="accepted"?"已手动确认可用":manual[service.id]==="restricted"?"已手动确认受限":r?.acceptance==="restricted"?"服务返回限制响应":"接受情况待验证"}</span><span className="sparkline">{r?r.samples.map((s:any,i:number)=><i key={i} className={s.status==="responded"?"ok":""} style={{height:s.latency?Math.max(4,Math.min(17,s.latency/60)):4}}/>):<span className="idle-line"/>}</span></div></button>;})}</div>
-          {!serviceList.length&&<div className="empty-state"><Search size={25}/><p>没有找到匹配的服务</p><button className="text-link" onClick={()=>{setServiceQuery("");setCategory("all");}}>重置筛选</button></div>}
-          <div className="measurement-note"><Info size={15}/><p><b>读懂检测结果</b> · 资源可达不代表登录、播放或 AI 服务已解锁。延迟为 HTTPS 请求耗时，取成功采样的中位数。<button onClick={()=>setHelp(true)}>了解检测方法 <ArrowUpRight size={12}/></button></p></div>
-        </section>
-        <footer><div className="footer-brand"><Globe2 size={16}/> IP LENS <span>让网络，更透明。</span></div><span>OPEN SOURCE · MIT LICENSE</span><div className="footer-actions"><a href="https://github.com/satoshi061031-cjr/ip-lens" target="_blank" rel="noreferrer">查看源码 <ArrowUpRight size={12}/></a><button onClick={()=>setHelp(true)}>方法与隐私 <ArrowUpRight size={12}/></button></div></footer>
-      </main>
+
+          {lens.ipError && (
+            <div className="notice error" role="alert">
+              <Info size={16} aria-hidden="true" />
+              <span>{lens.ipError}</span>
+              <button type="button" onClick={() => void lens.lookup()}>
+                重新识别
+              </button>
+            </div>
+          )}
+
+          {lens.customIP && (
+            <div className="notice" role="status">
+              <Info size={16} aria-hidden="true" />
+              <span>
+                当前查看自定义 IP。连通性与测速仅适用于当前浏览器的真实出口。
+              </span>
+              <button type="button" onClick={() => void lens.lookup()}>
+                返回当前出口
+              </button>
+            </div>
+          )}
+
+          <IPIdentity
+            ip={lens.ip}
+            loading={lens.loadingIP}
+            customIP={lens.customIP}
+            busy={busy}
+            onCopy={() => void lens.copyIP()}
+            onRefresh={() => void lens.lookup()}
+            onOpenHelp={() => setModal({ type: "help" })}
+          />
+
+          <NetworkRisk data={lens.ip} loading={lens.loadingIP} />
+
+          <IPOwnership
+            data={lens.loadingIP ? null : lens.ip}
+            loading={lens.loadingIP}
+            onExport={
+              lens.ip && !lens.loadingIP ? lens.exportOwnership : undefined
+            }
+          />
+
+          <SpeedTest
+            disabled={lens.running || lens.loadingIP}
+            onRunningChange={lens.setSpeedRunning}
+            sourceIP={lens.currentIP || undefined}
+          />
+
+          <ServiceDiagnostics
+            results={lens.results}
+            done={lens.done}
+            running={lens.running}
+            progress={lens.progress}
+            lastRun={lens.lastRun}
+            samples={lens.samples}
+            manual={lens.manual}
+            category={category}
+            onCategoryChange={setCategory}
+            serviceQuery={serviceQuery}
+            onServiceQueryChange={setServiceQuery}
+            listView={listView}
+            onToggleListView={() => setListView((prev) => !prev)}
+            onSelectService={(serviceId) =>
+              setModal({ type: "detail", serviceId })
+            }
+            onExport={() => lens.exportReport()}
+            onOpenHelp={() => setModal({ type: "help" })}
+          />
+
+          <footer>
+            <div className="footer-brand">
+              <Globe2 size={16} aria-hidden="true" />
+              IP LENS <span>让网络，更透明。</span>
+            </div>
+            <span className="footer-license">OPEN SOURCE · MIT LICENSE</span>
+            <div className="footer-actions">
+              <a
+                href="https://github.com/satoshi061031-cjr/ip-lens"
+                target="_blank"
+                rel="noreferrer"
+              >
+                查看源码 <ArrowUpRight size={13} aria-hidden="true" />
+              </a>
+              <button
+                type="button"
+                onClick={() => setModal({ type: "help" })}
+              >
+                方法与隐私 <ArrowUpRight size={13} aria-hidden="true" />
+              </button>
+            </div>
+          </footer>
+        </main>
+      </div>
+
+      {lens.toast && (
+        <div className="toast" role="status">
+          <Check size={16} aria-hidden="true" />
+          <span>{lens.toast}</span>
+        </div>
+      )}
+
+      <LensModals
+        modal={modal}
+        onClose={() => setModal(null)}
+        ip={lens.ip}
+        samples={lens.samples}
+        onSamplesChange={lens.setSamples}
+        timeoutValue={lens.timeoutValue}
+        onTimeoutChange={lens.setTimeoutValue}
+        apiKey={lens.apiKey}
+        onApiKeyChange={lens.setApiKey}
+        busy={busy}
+        running={lens.running}
+        onApplySettings={() => {
+          setModal(null);
+          void lens.lookup(lens.customIP ? lens.ip?.ip || "" : "");
+          lens.notify("设置已应用，正在更新 IP 数据");
+        }}
+        reports={lens.reports}
+        onExportReport={(report) => lens.exportReport(report)}
+        results={lens.results}
+        manual={lens.manual}
+        onRecordManual={lens.recordManual}
+      />
     </div>
-    {toast&&<div className="toast" role="status"><Check size={16}/>{toast}</div>}
-    {(settings||help||historyOpen||detail)&&<div className="modal-backdrop" onClick={()=>{setSettings(false);setHelp(false);setHistoryOpen(false);setDetail(null);}}><section className="modal" role="dialog" aria-modal="true" aria-label={settings?"检测设置":help?"检测说明":historyOpen?"检测记录":"服务检测详情"} onClick={e=>e.stopPropagation()}><button className="modal-close icon-btn" aria-label="关闭弹窗" onClick={()=>{setSettings(false);setHelp(false);setHistoryOpen(false);setDetail(null);}}><X size={19}/></button>
-      {settings&&<><span className="modal-eyebrow"><Settings2 size={16}/> PREFERENCES</span><h2>检测设置</h2><p className="modal-intro">调整采样方式，连接更完整的 IP 情报。</p><label className="field-label">每个服务采样次数<select value={samples} onChange={e=>setSamples(Number(e.target.value))} disabled={running}><option value={1}>1 次 · 快速检测</option><option value={3}>3 次 · 推荐</option><option value={5}>5 次 · 更充分的样本</option></select></label><label className="field-label">单次请求超时<select value={timeout} onChange={e=>setTimeoutValue(Number(e.target.value))} disabled={running}><option value={4000}>4 秒</option><option value={6000}>6 秒 · 推荐</option><option value={10000}>10 秒</option></select></label><label className="field-label">ipapi.is API Key <span>可选，仅在本次页面会话内使用</span><input type="password" value={apiKey} onChange={e=>setApiKey(e.target.value)} placeholder="可选，用于补充 ipapi.is 数据" autoComplete="off" maxLength={200}/></label><p className="field-help">ProxyCheck 已自动启用，无需填写此项。可在 <a href="https://ipapi.is/" target="_blank" rel="noreferrer">ipapi.is <ExternalLink size={11}/></a> 获取 Key。Key 仅发送至本站查询接口及该数据源，不写入浏览器存储或报告。</p><button className="primary-btn modal-primary" disabled={running||speedRunning} onClick={()=>{setSettings(false);lookup(customIP?ip?.ip:"");notify("设置已应用，正在更新 IP 数据");}}><Check size={16}/> 应用设置</button></>}
-      {help&&<><span className="modal-eyebrow"><CircleHelp size={16}/> HOW IT WORKS</span><h2>每一个结果，都有依据。</h2><div className="explanation"><h3><House size={17}/> 网络类型与风险评分</h3><p>优先使用 ProxyCheck 的住宅、商业、机房和无线网络分类。VPN、代理和机房托管标记分别检测。风险分数为 0 到 100，0–25 为低风险，26–50 为中等风险，51–75 为较高风险，76–100 为高风险。分数不代表被其他网站封禁的概率。</p><p>缺少分类时参考其他数据源的机房、移动网络及 ASN 类型字段。名称推断会标注“疑似”和较低置信度。运营商网络也可能用于企业或代理，不能单凭分类证明“纯净家宽”。字段缺失时显示待确认。</p>{ip&&<div className="evidence-box"><b>当前 IP 的依据</b><p>{ip.classificationEvidence?.join("；")||"数据源尚未提供足够的网络类型证据。"}</p><small>分类来源：{ip.classificationSource||ip.source} · {ip.fetchedAt?stamp(ip.fetchedAt):"本次查询"}</small></div>}<h3><MapPin size={17}/> 运营商与地区详情</h3><p>优先展示数据源提供的 ISP；只有 ASN 运营方时会明确标注参考依据，地址分配组织单独列出。ASN 注册国家与 IP 使用地区可能不同。国家、省州、城市、邮编、时区和近似坐标依赖 IP 数据库，缺失字段显示未知；这些信息可能指向运营商节点或登记地址，不能定位设备或具体住址。</p><h3><Activity size={17}/> 连通性、延迟与接受程度</h3><p>浏览器直接请求各服务的小型资源，未携带登录凭证。响应可达说明收到资源响应；跨域响应通常不可读取 HTTP 状态，因此不代表账号、地区或风控接受。点击服务卡片可打开官网并手动记录可用情况。</p><p>耗时包含 DNS、建连、TLS 和资源响应，不是 ICMP Ping。使用成功采样的中位数；失败不会计成 0ms。扩展、缓存、代理分流和网络变化都可能影响结果。每个网站的实际出口可能不同。</p><h3><ShieldCheck size={17}/> 数据与隐私</h3><p>浏览器通过 ipify 识别出口。本站会将查询的公网 IP 提交给 ProxyCheck、ipapi.is 和 ipwho.is 以识别网络类型、风险与归属。服务检测会联系所列网站。最近 10 次检测仅保存在当前浏览器。报告不包含 API Key，查询接口仅短暂缓存 IP 归属结果，不保存长期查询历史。</p><div className="source-links"><a href="https://ipapi.is/developers.html" target="_blank" rel="noreferrer">IP 数据说明 <ExternalLink size={12}/></a><a href="https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch" target="_blank" rel="noreferrer">浏览器测量限制 <ExternalLink size={12}/></a></div></div></>}
-      {historyOpen&&<><span className="modal-eyebrow"><History size={16}/> LOCAL HISTORY</span><h2>检测记录</h2><p className="modal-intro">最近 10 次完整检测，仅保存在当前浏览器。</p>{reports.length?<div className="history-list">{reports.map(report=><div className="history-item" key={report.id}><span className="stat-icon green-bg"><Activity size={19}/></span><div><strong>{report.ip}</strong><small>{stamp(report.date)} · {report.results.filter(r=>r.status==="reachable").length}/12 服务可达</small></div><button className="icon-btn" aria-label={`导出 ${stamp(report.date)} 的报告`} onClick={()=>exportReport(report)}><ArrowDownToLine size={17}/></button></div>)}</div>:<div className="empty-state"><History size={30}/><h3>还没有检测记录</h3><p>完成一次全面检测后，结果会出现在这里。</p></div>}</>}
-      {selected&&<><span className="modal-eyebrow"><Activity size={16}/> SERVICE INSIGHT</span><h2>{selected.name}</h2><p className="modal-intro">{selected.domain} · 当前浏览器网络</p><div className="detail-stats"><div><span>资源连通性</span><strong>{selectedResult?selectedResult.status==="reachable"?"资源可达":"连接未确认":"尚未检测"}</strong></div><div><span>响应中位数</span><strong>{fmt(selectedResult?.latency)}<small> ms</small></strong></div><div><span>成功采样</span><strong>{selectedResult?`${selectedResult.successful} / ${selectedResult.total}`:"—"}</strong></div></div><div className="evidence-box"><b>测量依据</b><p>{selectedResult?.evidence||"点击“检测服务连通”，获取此服务的真实浏览器测量结果。"}</p>{selectedResult?.measuredAt&&<small>{stamp(selectedResult.measuredAt)}</small>}</div><div className="explanation"><h3>此 IP 是否被服务接受？</h3><p>资源连通不能确认登录或地区权限。打开官网实际使用后，可记录本次结果。</p><a className="outline-btn service-open" href={selected.url} target="_blank" rel="noreferrer">打开 {selected.name} <ExternalLink size={14}/></a><label className="field-label">手动验证结果<select disabled={running} value={manual[selected.id]||"unverified"} onChange={e=>recordManual(selected.id,e.target.value)}><option value="unverified">待验证</option><option value="accepted">已实际使用，服务可用</option><option value="restricted">遇到地区 / 风控 / 访问限制</option></select></label><small className="field-help">手动结果是你的本次观察，不代表服务的永久策略。</small></div></>}
-    </section></div>}
-  </div>;
+  );
 }

@@ -32,11 +32,11 @@ export type IPOwnershipData = {
   fetchedAt?: string | null;
 };
 
-type IPOwnershipProps = {
-  data: IPOwnershipData | null;
-  loading: boolean;
-  onExport?: () => void;
-};
+export interface IPOwnershipProps {
+  readonly data: IPOwnershipData | null;
+  readonly loading: boolean;
+  readonly onExport?: () => void;
+}
 
 const clean = (value: unknown): string | null => typeof value === "string" && value.trim() ? value.trim() : null;
 const continentNames: Record<string, string> = { AF: "非洲", AN: "南极洲", AS: "亚洲", EU: "欧洲", NA: "北美洲", OC: "大洋洲", SA: "南美洲" };
@@ -104,10 +104,10 @@ export default function IPOwnership({ data, loading, onExport }: IPOwnershipProp
 
   const field = (label: string, value: string | null | undefined, key: string, options?: { full?: boolean; mono?: boolean; hint?: string }) => (
     <div className={`${styles.field} ${options?.full ? styles.full : ""}`} key={key}>
-      <dt>{label}{options?.hint && <Info size={10} aria-hidden="true" />}</dt>
+      <dt>{label}{options?.hint && <Info size={12} aria-hidden="true" />}</dt>
       <dd className={`${options?.mono ? styles.mono : ""} ${!loading && !clean(value) ? styles.unknown : ""}`}
         title={evidence(key, value, operatorFields.includes(key) ? operatorSource : locationSource, options?.hint)}>
-        {display(value)}
+        {loading ? <span className="skeleton-block" style={{ width: options?.full ? "72%" : "68%", height: "18px" }} /> : display(value)}
       </dd>
     </div>
   );
