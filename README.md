@@ -11,7 +11,7 @@ IP ownership, network classification, approximate geolocation, and browser-based
 - 自动识别当前公网出口，也可查询指定的公网 IPv4 / IPv6。
 - 区分 ISP、ASN 运营组织、ASN 注册国家、地址段分配持有者与 CIDR 网段。
 - 展示国家、省州、城市、邮编、洲、时区及近似经纬度；地图按需打开。
-- 根据数据库字段识别机房、移动和疑似家宽；名称推断附有较低置信度说明。
+- 自动显示家庭宽带、商业宽带、机房或无线网络类型，以及 VPN、代理、Tor 和风险评分。
 - 测量 Google、YouTube、ChatGPT、Claude、GitHub、Netflix、Spotify、X、Reddit、Wikipedia、Bing、TikTok 共 12 个服务。
 - 支持多次采样、并发、取消、服务筛选、手动可用性记录、浏览器历史及 JSON 导出。
 - 响应式界面，无需数据库或用户账户即可自行部署。
@@ -114,6 +114,14 @@ wrangler.jsonc           自行部署配置
 ## 许可证
 
 项目原创代码使用 [MIT](LICENSE)。依赖保留各自许可证，参见 [第三方声明](THIRD_PARTY_NOTICES.md)。第三方 IP 数据、服务名称与品牌标识不因本项目许可证而获得额外授权。
+
+## ProxyCheck 自动检测
+
+打开页面或提交公网 IP 时，服务端将该地址发送到 [ProxyCheck v3](https://proxycheck.io/api/) 并行查询，使用 `tag=0` 关闭其控制台的正向检测记录。只返回诊断需要的字段。归属查询和风险查询可独立降级，结果及 JSON 导出包含 `classificationSource`、`proxyCheck`、`riskScore` 和可用的信号来源。
+
+- 按地址分配用途区分家庭宽带、商业宽带、机房和无线网络。VPN、代理、机房托管和 Tor 是独立标记。数据库分类不能证明设备物理位置或保证某个网站可用。
+- 采用 ProxyCheck 已提供的分类和标记，缺项保留其他来源的证据。标记冲突时显示提示。风险评分只取 ProxyCheck 的 0–100 数值，按 25、50、75 分界显示等级。超时、拒绝或限额时不伪造 0 分。
+- 默认使用匿名额度，按服务端请求来源计算，可能由多个用户共享。可选配置服务端密钥 `PROXYCHECK_API_KEY`，本地使用未跟踪的 `.dev.vars`，线上使用托管平台的运行时密钥。该密钥仅用于发往 ProxyCheck 的 HTTPS 查询参数，请勿在日志中记录完整请求 URL。它和 ipapi.is 的密钥互相独立。
 
 ## Network speed test
 

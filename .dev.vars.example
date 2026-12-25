@@ -2,3 +2,6 @@
 # Copy this file to .dev.vars for local development, then uncomment and set it.
 # Never commit .dev.vars. For production use: npx wrangler secret put IPAPI_IS_KEY
 # IPAPI_IS_KEY="replace-with-your-own-key"
+
+# Optional ProxyCheck v3 server key. Anonymous lookups work without it.
+# PROXYCHECK_API_KEY="replace-with-your-own-key"

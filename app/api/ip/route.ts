@@ -1,10 +1,10 @@
-import { IPIntelligenceError, lookupIP, validatePublicIP } from '../../../lib/ip-intelligence.js';
+import { IPIntelligenceError, lookupNetwork, validatePublicIP } from '../../../lib/ip-intelligence.js';
 
 export const dynamic = 'force-dynamic';
 
 const BODY_LIMIT = 4096;
 const CACHE_TTL = 5 * 60 * 1000;
-const anonymousCache = new Map<string, { createdAt: number; data: Awaited<ReturnType<typeof lookupIP>> }>();
+const anonymousCache = new Map<string, { createdAt: number; data: Awaited<ReturnType<typeof lookupNetwork>> }>();
 
 function json(body: unknown, status = 200) {
   return Response.json(body, {
@@ -61,15 +61,15 @@ async function readBody(request: Request): Promise<Record<string, unknown>> {
   }
 }
 
-async function runtimeApiKey() {
+async function runtimeApiKey(name: 'IPAPI_IS_KEY' | 'PROXYCHECK_API_KEY') {
   try {
     const { env } = await import('cloudflare:workers');
-    const value = (env as Record<string, unknown>).IPAPI_IS_KEY;
+    const value = (env as Record<string, unknown>)[name];
     if (typeof value === 'string' && value.trim()) return value.trim();
   } catch {
     // Non-Worker local tools do not implement the cloudflare:workers module.
   }
-  return typeof process !== 'undefined' ? process.env.IPAPI_IS_KEY?.trim() || undefined : undefined;
+  return typeof process !== 'undefined' ? process.env[name]?.trim() || undefined : undefined;
 }
 
 async function resolve(request: Request, suppliedIP?: string, suppliedKey?: string) {
@@ -81,15 +81,16 @@ async function resolve(request: Request, suppliedIP?: string, suppliedKey?: stri
   const address = validatePublicIP(rawIP);
   if (!address) return json({ error: explicitIP ? '请输入有效的公网 IPv4 或 IPv6 地址。' : '当前请求未提供有效的公网出口地址，请手动输入公网 IP。', code: explicitIP ? 'invalid_ip' : 'ip_unavailable' }, explicitIP ? 400 : 503);
 
-  const apiKey = suppliedKey || await runtimeApiKey();
+  const apiKey = suppliedKey || await runtimeApiKey('IPAPI_IS_KEY');
+  const proxyKey = await runtimeApiKey('PROXYCHECK_API_KEY');
   const now = Date.now();
   const cached = !apiKey ? anonymousCache.get(address.ip) : undefined;
   if (cached && now - cached.createdAt < CACHE_TTL) return json({ ...cached.data, resolvedFrom: explicitIP ? 'input' : 'request', cached: true });
   if (cached) anonymousCache.delete(address.ip);
 
-  const options = { apiKey, signal: request.signal, fetcher: fetch };
-  const data = await lookupIP(address.ip, options);
-  if (!apiKey) {
+  const options = { apiKey, proxyKey, signal: request.signal, fetcher: fetch };
+  const data = await lookupNetwork(address.ip, options);
+  if (!apiKey && ['ok', 'warning'].includes(data.proxyCheck.status)) {
     // Bound process-local storage; no keys or browser identity are retained.
     for (const [ip, entry] of anonymousCache) if (now - entry.createdAt >= CACHE_TTL) anonymousCache.delete(ip);
     if (anonymousCache.size >= 256) {
