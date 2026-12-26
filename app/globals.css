@@ -975,6 +975,19 @@ h1 > span {
 }
 
 /* Service Diagnostics Section (with co-located KPI summary) */
+.service-actions {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .service-actions { width: 100%; }
+  .service-actions > button { flex: 1 1 auto; padding-inline: 12px; }
+}
+
 .services-section {
   margin-top: 40px;
 }

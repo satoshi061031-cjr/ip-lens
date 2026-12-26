@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { SERVICES, runDiagnostics, validateIP } from "@/lib/network.js";
 import type { IPOwnershipData } from "@/components/ip-ownership";
 import type { RiskData } from "@/components/network-risk";
@@ -104,13 +104,14 @@ function writeReports(next: DiagnosticReport[]): void {
 }
 
 type FetchIPOutcome =
-  | { ok: true; data: IPData; requested: string; detectedBy: string }
-  | { ok: false; message: string; requested: string; detectedBy: string };
+  | { ok: true; data: IPData }
+  | { ok: false; message: string };
 
 async function fetchIPData(
   target: string,
   key: string,
-  signal: AbortSignal
+  signal: AbortSignal,
+  onAddress: (address: string) => void
 ): Promise<FetchIPOutcome> {
   let requested = target;
   let detectedBy = "服务请求出口";
@@ -133,6 +134,9 @@ async function fetchIPData(
     }
   }
 
+  signal.throwIfAborted();
+  if (!target && requested) onAddress(requested);
+
   const response = await fetch("/api/ip", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -144,18 +148,16 @@ async function fetchIPData(
     return {
       ok: false,
       message: data.error || "IP 查询暂时不可用",
-      requested,
-      detectedBy,
     };
   }
+  signal.throwIfAborted();
+  if (!target && !requested && validateIP(data.ip)) onAddress(data.ip);
   return {
     ok: true,
     data: {
       ...data,
       detectionSource: target ? "自定义 IP 查询" : detectedBy,
     },
-    requested,
-    detectedBy,
   };
 }
 
@@ -195,119 +197,9 @@ export function useIPLens() {
     toastTimer.current = setTimeout(() => setToast(""), 3200);
   }, []);
 
-  const applyOutcome = useCallback((target: string, outcome: FetchIPOutcome) => {
-    if (outcome.ok) {
-      if (!target) setCurrentIP(outcome.data.ip);
-      setCustomIP(Boolean(target));
-      setResults({});
-      setManual({});
-      setLastRun("");
-      setIP(outcome.data);
-      setIPError("");
-      setQuery("");
-      return;
-    }
+  const activeLookup = useRef<IPData | null>(null);
 
-    setIPError(outcome.message);
-    if (!target && outcome.requested) {
-      setCurrentIP(outcome.requested);
-      setCustomIP(false);
-      setIP({
-        ip: outcome.requested,
-        version: outcome.requested.includes(":") ? "IPv6" : "IPv4",
-        type: "unknown",
-        typeLabel: "类型待确认",
-        source: "ipify（仅公网地址）",
-        detectionSource: outcome.detectedBy,
-        classificationEvidence: ["IP 归属数据暂不可用，连通性测试仍可运行。"],
-      });
-    } else {
-      setIP(null);
-    }
-  }, []);
-
-  const lookup = useCallback(
-    async (target = "", key = apiKey) => {
-      if (running || speedRunning) {
-        notify("请先停止正在进行的网络检测，再切换 IP");
-        return;
-      }
-      lookupController.current?.abort();
-      const ctrl = new AbortController();
-      lookupController.current = ctrl;
-
-      setLoadingIP(true);
-      setIPError("");
-      setResults({});
-      setManual({});
-      setLastRun("");
-
-      try {
-        const outcome = await fetchIPData(target, key, ctrl.signal);
-        if (ctrl.signal.aborted) return;
-        applyOutcome(target, outcome);
-      } catch (err: unknown) {
-        if (ctrl.signal.aborted) return;
-        const message =
-          err instanceof Error && err.message
-            ? err.message
-            : "网络连接失败，请重试";
-        setIP(null);
-        setIPError(message);
-      } finally {
-        if (!ctrl.signal.aborted) setLoadingIP(false);
-      }
-    },
-    [apiKey, applyOutcome, notify, running, speedRunning]
-  );
-
-  useEffect(() => {
-    const ctrl = new AbortController();
-    lookupController.current = ctrl;
-
-    void (async () => {
-      try {
-        const outcome = await fetchIPData("", "", ctrl.signal);
-        if (ctrl.signal.aborted) return;
-        applyOutcome("", outcome);
-      } catch (err: unknown) {
-        if (ctrl.signal.aborted) return;
-        const message =
-          err instanceof Error && err.message
-            ? err.message
-            : "网络连接失败，请重试";
-        setIP(null);
-        setIPError(message);
-      } finally {
-        if (!ctrl.signal.aborted) setLoadingIP(false);
-      }
-    })();
-
-    return () => {
-      diagController.current?.abort();
-      ctrl.abort();
-      if (toastTimer.current) clearTimeout(toastTimer.current);
-    };
-  }, [applyOutcome]);
-
-  const startDiagnostics = useCallback(async () => {
-    if (running) {
-      diagController.current?.abort();
-      return;
-    }
-    if (speedRunning) {
-      notify("网络测速进行中，请完成或停止后再测试服务连通性");
-      return;
-    }
-    if (customIP) {
-      notify("请先返回当前出口，再测试当前浏览器网络");
-      return;
-    }
-    if (!currentIP) {
-      notify("先识别当前公网 IP，再开始检测");
-      return;
-    }
-
+  const runForAddress = useCallback(async (address: string) => {
     const ctrl = new AbortController();
     diagController.current = ctrl;
     setRunning(true);
@@ -333,8 +225,8 @@ export function useIPLens() {
       const report: DiagnosticReport = {
         id: date,
         date,
-        ip: currentIP,
-        lookup: ip,
+        ip: address,
+        lookup: activeLookup.current,
         results: all,
         manual: {},
       };
@@ -346,7 +238,99 @@ export function useIPLens() {
     } finally {
       setRunning(false);
     }
-  }, [customIP, currentIP, ip, notify, running, samples, speedRunning, timeoutValue]);
+  }, [notify, samples, timeoutValue]);
+
+  const lookup = useCallback(
+    async (target = "", key = apiKey) => {
+      if (running || speedRunning) {
+        notify("请先停止正在进行的网络检测，再切换 IP");
+        return;
+      }
+      lookupController.current?.abort();
+      const ctrl = new AbortController();
+      lookupController.current = ctrl;
+      activeLookup.current = null;
+      setLoadingIP(true);
+      setIPError("");
+      setCurrentIP("");
+      setCustomIP(Boolean(target));
+      setIP(null);
+      setResults({});
+      setManual({});
+      setProgress(0);
+      setLastRun("");
+
+      // Start on the first verified browser address, independently of enrichment.
+      const onAddress = (address: string) => {
+        const basic: IPData = {
+          ip: address,
+          version: address.includes(":") ? "IPv6" : "IPv4",
+          type: "unknown",
+          typeLabel: "类型待确认",
+          source: "ipify（仅公网地址）",
+          detectionSource: "浏览器公网出口",
+          classificationEvidence: ["IP 归属数据暂不可用，连通性测试仍可运行。"],
+        };
+        activeLookup.current = basic;
+        setCurrentIP(address);
+        setIP(basic);
+        void runForAddress(address);
+      };
+      try {
+        const outcome = await fetchIPData(target, key, ctrl.signal, onAddress);
+        if (ctrl.signal.aborted) return;
+        if (outcome.ok) {
+          activeLookup.current = outcome.data;
+          setIP(outcome.data);
+          setQuery("");
+        } else {
+          setIPError(outcome.message);
+        }
+      } catch (err: unknown) {
+        if (ctrl.signal.aborted) return;
+        setIPError(err instanceof Error && err.message ? err.message : "网络连接失败，请重试");
+      } finally {
+        if (!ctrl.signal.aborted) setLoadingIP(false);
+      }
+    },
+    [apiKey, notify, runForAddress, running, speedRunning]
+  );
+
+  const initialLookup = useEffectEvent(() => void lookup());
+  useEffect(() => {
+    // Skip the disposable mount in React Strict Mode.
+    let disposed = false;
+    queueMicrotask(() => {
+      if (!disposed) initialLookup();
+    });
+    return () => {
+      disposed = true;
+      diagController.current?.abort();
+      lookupController.current?.abort();
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+    };
+  }, []);
+
+  const startDiagnostics = useCallback(async () => {
+    if (running) {
+      diagController.current?.abort();
+      return;
+    }
+    if (speedRunning) {
+      notify("网络测速进行中，请完成或停止后再测试服务连通性");
+      return;
+    }
+    if (customIP) {
+      notify("请先返回当前出口，再测试当前浏览器网络");
+      return;
+    }
+    if (!currentIP) {
+      notify("先识别当前公网 IP，再开始检测");
+      return;
+    }
+
+    await runForAddress(currentIP);
+  }, [customIP, currentIP, notify, runForAddress, running, speedRunning]);
 
   const copyIP = useCallback(async () => {
     if (!ip?.ip) return;

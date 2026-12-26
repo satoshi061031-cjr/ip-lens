@@ -12,7 +12,7 @@ IP ownership, network classification, approximate geolocation, and browser-based
 - 区分 ISP、ASN 运营组织、ASN 注册国家、地址段分配持有者与 CIDR 网段。
 - 展示国家、省州、城市、邮编、洲、时区及近似经纬度；地图按需打开。
 - 自动显示家庭宽带、商业宽带、机房或无线网络类型，以及 VPN、代理、Tor 和风险评分。
-- 测量 Google、YouTube、ChatGPT、Claude、GitHub、Netflix、Spotify、X、Reddit、Wikipedia、Bing、TikTok 共 12 个服务。
+- 识别当前公网 IP 后，自动免登录测量 Google、YouTube、ChatGPT、Claude、Antigravity、GitHub、Netflix、Spotify、X、Reddit、Wikipedia、Bing、TikTok 共 13 个服务。
 - 支持多次采样、并发、取消、服务筛选、手动可用性记录、浏览器历史及 JSON 导出。
 - 响应式界面，无需数据库或用户账户即可自行部署。
 
@@ -94,7 +94,7 @@ IP 地区是数据库对地址段的近似定位，可能是运营商节点或�
 ## 数据与隐私
 
 - 打开页面会联系 ipify 以识别浏览器公网 IP；被查询的 IP 会发送到 IP 数据服务。
-- 点击开始检测后，浏览器会请求所列服务的资源，探测请求省略登录凭证和 Referer。
+- 识别或刷新当前公网 IP 后，浏览器会自动请求所列服务的公开资源。各服务可以看到对应的出口 IP。请求省略登录凭证和 Referer，默认每项采样 3 次，可随时停止或重新检测。上传和下载测速仍需手动启动。
 - 最近 10 次完整检测可包含 IP、归属与测量结果，仅保存在当前浏览器的 `localStorage`。
 - 导出的 JSON 包含被检测 IP 和归属信息。不要将自己的检测报告、Key 或 `.dev.vars` 提交到仓库。
 - 无需设备定位权限，不会请求 GPS 或浏览器精确位置。
@@ -105,7 +105,7 @@ IP 地区是数据库对地址段的近似定位，可能是运营商节点或�
 app/                     中文界面与 /api/ip
 components/              运营商、地区详情组件
 lib/ip-intelligence.js   公网地址校验、归属归一化与来源合并
-lib/network.js           12 个服务的浏览器测量逻辑
+lib/network.js           13 个服务的浏览器测量逻辑
 tests/                   不依赖在线服务的核心测试
 worker/                  Cloudflare Worker 入口
 wrangler.jsonc           自行部署配置

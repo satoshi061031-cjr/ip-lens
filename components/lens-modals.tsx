@@ -309,7 +309,7 @@ export default function LensModals({
                   <p>
                     浏览器通过 ipify 识别出口。本站会将查询的公网 IP 提交给
                     ProxyCheck、ipapi.is 和 ipwho.is
-                    以识别网络类型、风险与归属。服务检测会直接联系所列网站。
+                    以识别网络类型、风险与归属。识别当前出口后，浏览器会自动联系所列网站，各网站可看到访问它的出口 IP。
                   </p>
                   <p>
                     最近 10 次检测仅保存在当前浏览器。导出报告不包含 API
@@ -365,7 +365,7 @@ export default function LensModals({
                           report.results.filter((r) => r.status === "reachable")
                             .length
                         }
-                        /{SERVICES.length} 服务可达
+                        /{report.results.length} 服务可达
                       </small>
                     </div>
                     <button
@@ -433,7 +433,7 @@ export default function LensModals({
               <b>测量依据</b>
               <p>
                 {selectedResult?.evidence ||
-                  "点击「检测服务连通」，获取此服务的真实浏览器测量结果。"}
+                  "识别当前公网 IP 后自动检测，完成后将在此显示结果。"}
               </p>
               {selectedResult?.measuredAt && (
                 <small>{stamp(selectedResult.measuredAt)}</small>
@@ -441,9 +441,9 @@ export default function LensModals({
             </div>
 
             <div className="explanation">
-              <h3>此 IP 是否被服务接受？</h3>
+              <h3>实际使用记录（可选）</h3>
               <p>
-                资源连通不能确认登录或地区权限。打开官网实际使用后，可记录本次观察结果。
+                连通性检测无需登录。如需确认账号权限、播放或 AI 功能，可另行打开官网，记录实际体验。
               </p>
               <a
                 className="outline-btn service-open"
@@ -456,7 +456,7 @@ export default function LensModals({
               </a>
 
               <label className="field-label">
-                手动验证结果
+                使用情况
                 <select
                   disabled={running}
                   value={manual[selectedService.id] || "unverified"}
@@ -464,7 +464,7 @@ export default function LensModals({
                     onRecordManual(selectedService.id, e.target.value)
                   }
                 >
-                  <option value="unverified">待验证</option>
+                  <option value="unverified">未记录</option>
                   <option value="accepted">已实际使用，服务可用</option>
                   <option value="restricted">遇到地区 / 风控 / 访问限制</option>
                 </select>

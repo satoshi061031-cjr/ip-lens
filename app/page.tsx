@@ -75,7 +75,7 @@ export default function Home() {
                 className={`primary-btn ${lens.running ? "stop-btn" : ""}`}
                 onClick={lens.startDiagnostics}
                 disabled={
-                  lens.loadingIP ||
+                  (lens.loadingIP && !lens.running) ||
                   lens.customIP ||
                   !lens.currentIP ||
                   lens.speedRunning
@@ -89,13 +89,13 @@ export default function Home() {
                 <span>
                   {lens.running
                     ? `停止检测 · ${lens.progress}/${SERVICES.length}`
-                    : "检测服务连通"}
+                    : lens.lastRun ? "重新检测服务" : "检测服务连通"}
                 </span>
                 {!lens.running && <ArrowRight size={16} aria-hidden="true" />}
               </button>
               <p className="hero-caption">
                 <span className="live-dot" />
-                <span>从当前浏览器网络直接测量</span>
+                <span>识别公网 IP 后自动检测 · 无需登录</span>
               </p>
             </div>
           </section>
@@ -188,6 +188,8 @@ export default function Home() {
           />
 
           <ServiceDiagnostics
+            onRun={lens.startDiagnostics}
+            disabled={lens.loadingIP || lens.customIP || !lens.currentIP || lens.speedRunning}
             results={lens.results}
             done={lens.done}
             running={lens.running}

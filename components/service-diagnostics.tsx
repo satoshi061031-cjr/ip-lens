@@ -11,6 +11,7 @@ import {
   Network,
   Play,
   Search,
+  Square,
   Wifi,
   Zap,
 } from "lucide-react";
@@ -18,6 +19,8 @@ import { SERVICES } from "@/lib/network.js";
 import type { DiagnosticResult } from "@/hooks/use-ip-lens";
 
 export interface ServiceDiagnosticsProps {
+  readonly onRun: () => void;
+  readonly disabled: boolean;
   readonly results: Record<string, DiagnosticResult>;
   readonly done: DiagnosticResult[];
   readonly running: boolean;
@@ -49,6 +52,8 @@ const fmt = (v: number | null | undefined) =>
   v == null ? "—" : String(Math.round(v));
 
 export default function ServiceDiagnostics({
+  onRun,
+  disabled,
   results,
   done,
   running,
@@ -93,17 +98,28 @@ export default function ServiceDiagnostics({
           <h2>
             主流服务连通性 <span className="count-badge">{SERVICES.length}</span>
           </h2>
-          <p>从当前浏览器出发，实测各主流服务的 HTTPS 资源连通表现。</p>
+          <p>识别公网 IP 后，浏览器自动检测所有服务的公开资源和响应时间，无需登录。</p>
         </div>
-        <button
-          type="button"
-          className="outline-btn"
-          onClick={onExport}
-          disabled={!done.length}
-        >
-          <ArrowDownToLine size={15} aria-hidden="true" />
-          <span>导出报告</span>
-        </button>
+        <div className="service-actions">
+          <button
+            type="button"
+            className={running ? "primary-btn stop-btn" : "primary-btn"}
+            onClick={onRun}
+            disabled={!running && disabled}
+          >
+            {running ? <Square size={15} aria-hidden="true" /> : <Zap size={16} aria-hidden="true" />}
+            {running ? "停止检测" : lastRun ? "重新检测全部" : "免登录检测全部"}
+          </button>
+          <button
+            type="button"
+            className="outline-btn"
+            onClick={onExport}
+            disabled={!done.length}
+          >
+            <ArrowDownToLine size={15} aria-hidden="true" />
+            <span>导出报告</span>
+          </button>
+        </div>
       </div>
 
       <div className="service-summary" aria-label="服务连通性统计">
@@ -301,7 +317,9 @@ export default function ServiceDiagnostics({
                       ? "已手动确认受限"
                       : r?.acceptance === "restricted"
                         ? "服务返回限制响应"
-                        : "接受情况待验证"}
+                        : r
+                          ? `收到 ${r.successful}/${r.total} 次响应`
+                          : probing ? "正在采样…" : "免登录检测"}
                 </span>
                 <span className="sparkline">
                   {r ? (

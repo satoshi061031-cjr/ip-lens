@@ -77,3 +77,27 @@ test('cancellation aborts pending requests and suppresses result callbacks', asy
     assert.equal(emitted, false);
   } finally { globalThis.fetch = originalFetch; }
 });
+
+test('default service sweep samples each public resource anonymously, including Antigravity', async () => {
+  const requests = [];
+  globalThis.fetch = async (url, options) => {
+    requests.push({ url, options });
+    return { type: 'opaque', status: 0, body: null };
+  };
+  try {
+    const results = await runDiagnostics();
+    const antigravity = SERVICES.find(service => service.id === 'antigravity');
+    assert.equal(antigravity.category, 'ai');
+    assert.equal(new URL(antigravity.probeUrl).origin, 'https://antigravity.google');
+    assert.equal(requests.length, SERVICES.length * 3);
+    assert.equal(new Set(results.map(result => result.id)).size, SERVICES.length);
+    for (const service of SERVICES) {
+      assert.equal(requests.filter(request => request.url === service.probeUrl).length, 3);
+    }
+    for (const { url, options } of requests) {
+      assert.equal(new URL(url).protocol, 'https:');
+      assert.equal(options.credentials, 'omit');
+      assert.equal(options.referrerPolicy, 'no-referrer');
+    }
+  } finally { globalThis.fetch = originalFetch; }
+});

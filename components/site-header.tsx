@@ -2,6 +2,8 @@
 
 import { ArrowUpRight, CircleHelp, Globe2, Settings2 } from "lucide-react";
 
+import { SERVICES } from "@/lib/network.js";
+
 export type NavSection = "overview" | "identity" | "speed-test" | "services" | "history";
 
 export interface SiteHeaderProps {
@@ -15,7 +17,7 @@ const NAV_ITEMS: ReadonlyArray<{ id: NavSection; name: string; count?: number }>
   { id: "overview", name: "网络概览" },
   { id: "identity", name: "IP 归属" },
   { id: "speed-test", name: "网络测速" },
-  { id: "services", name: "服务测试", count: 12 },
+  { id: "services", name: "服务测试", count: SERVICES.length },
   { id: "history", name: "检测记录" },
 ];
 
