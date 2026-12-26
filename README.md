@@ -6,6 +6,14 @@ IP ownership, network classification, approximate geolocation, and browser-based
 
 **[在线体验](https://ip-lens-jr-1113.ipbgp-llc-6836.chatgpt.site)** · [检测方法](#检测结果的含义) · [贡献指南](CONTRIBUTING.md) · [MIT 许可证](LICENSE)
 
+## Claude 连接与 IP 纯净度
+
+首页优先检测 Claude。浏览器匿名请求 claude.ai 的公开图标，显示响应次数及耗时中位数。点开「Claude 连接」可查看具体风险信号。IP Lens 独立提供检测，与 Anthropic 无关联。
+
+- ProxyCheck 的通用风险评分为 0–100，分数越低，通用风险越低。本站分别显示 VPN、代理、Tor、托管和可用的滥用记录。数据缺失、来源冲突与未检出分开显示。
+- 公开资源响应不能验证 Claude 登录、模型权限或账号风控。代理分流时，IP 查询与 Claude 可能走不同出口。地区要求参见 [Anthropic 支持地区政策](https://www.anthropic.com/legal/supported-regions)。
+- 构建前自动生成 `public/version.json`。对比它的 `revision` 即可核对两个发布版本的应用源码。更新共享文件后可执行 `node scripts/app-version.mjs`，随后用 `npm run version:check` 校验。
+
 ## 功能
 
 - 自动识别当前公网出口，也可查询指定的公网 IPv4 / IPv6。

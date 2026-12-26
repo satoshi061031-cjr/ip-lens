@@ -1,18 +1,10 @@
 "use client";
 
-import {
-  Check,
-  Copy,
-  Globe2,
-  House,
-  Info,
-  MapPin,
-  Network,
-  Radio,
-  RotateCw,
-  Server,
-} from "lucide-react";
-import type { IPData } from "@/hooks/use-ip-lens";
+import { useState } from "react";
+import { Building2, ChevronRight, Copy, Eye, EyeOff, House, MapPin, Network, RotateCw, Server, ShieldCheck } from "lucide-react";
+import { assessReputation, describeClaude } from "@/lib/reputation.js";
+import type { IPData, DiagnosticResult } from "@/hooks/use-ip-lens";
+import NetworkGlobe from "./network-globe";
 
 export interface IPIdentityProps {
   readonly ip: IPData | null;
@@ -21,7 +13,11 @@ export interface IPIdentityProps {
   readonly busy: boolean;
   readonly onCopy: () => void;
   readonly onRefresh: () => void;
-  readonly onOpenHelp: () => void;
+  readonly onDetails: () => void;
+  readonly onClaude: () => void;
+  readonly result?: DiagnosticResult;
+  readonly running: boolean;
+  readonly compact?: boolean;
 }
 
 function localizedCountry(name?: string | null, code?: string | null): string | null {
@@ -37,254 +33,68 @@ function localizedCountry(name?: string | null, code?: string | null): string | 
   return name?.trim() || regionCode || null;
 }
 
-function WorldMap() {
-  return (
-    <svg className="world-map" viewBox="0 0 440 220" aria-hidden="true">
-      <defs>
-        <pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse">
-          <circle cx="2" cy="2" r="1.3" fill="currentColor" />
-        </pattern>
-        <mask id="land">
-          <path
-            fill="white"
-            d="M32 49l33-22 31 3 15 19 35 5 10 18-22 19-25 2-10 27-20 3-9-21-27-13-5-21zm68 77 23 2 22 23-3 31-17 31-13-20-1-24-15-22zm44-103 25-9 14 13-14 25-19-8zm54 31 17-14 33 5 14 12 34-23 47 9 17 13 35 1 20 26-15 27-31-1-15 16-29-3-9 21-20-12-13-27-21-3-14-18-23 9-27-5zm25 44 34 5 19 22-12 40-17 25-20-12-4-33-15-27zm96 37 22 8 5 17-12 8-11-16zm26 38 37-13 29 19-6 23-39 1-17-16z"
-          />
-        </mask>
-      </defs>
-      <rect width="440" height="220" fill="url(#dots)" mask="url(#land)" />
-    </svg>
-  );
-}
-
-export default function IPIdentity({
-  ip,
-  loading,
-  customIP,
-  busy,
-  onCopy,
-  onRefresh,
-  onOpenHelp,
-}: IPIdentityProps) {
-  const identity = loading ? null : ip;
-  const typeIcon =
-    identity?.type === "datacenter" ? (
-      <Server size={22} aria-hidden="true" />
-    ) : identity?.type === "residential" ? (
-      <House size={22} aria-hidden="true" />
-    ) : identity?.type === "mobile" || identity?.type === "wireless" ? (
-      <Radio size={22} aria-hidden="true" />
-    ) : (
-      <Network size={22} aria-hidden="true" />
-    );
-
-  const locationLabel = identity
-    ? [
-        localizedCountry(identity.country, identity.countryCode),
-        identity.region,
-        identity.city,
-      ]
-        .filter((v, i, arr): v is string => Boolean(v) && arr.indexOf(v) === i)
-        .join(" · ") || "位置信息暂不可用"
-    : null;
-
-  const asnDisplay = identity?.asn
-    ? String(identity.asn).startsWith("AS")
-      ? String(identity.asn)
-      : `AS${identity.asn}`
-    : "—";
+export default function IPIdentity({ip, loading, customIP, busy, onCopy, onRefresh, onDetails, onClaude, compact, result, running}: IPIdentityProps) {
+  const [masked, setMasked] = useState(false);
+  const country = localizedCountry(ip?.country, ip?.countryCode);
+  const location = [country, ip?.region, ip?.city]
+    .filter((part, index, all) => part && all.indexOf(part) === index).join(" · ");
+  const asn = ip?.asn ? "AS" + String(ip.asn).replace(/^AS/i,"") : null;
+  const risk = assessReputation(ip);
+  const connection = describeClaude(result, running);
+  const TypeIcon = ip?.type === "residential" ? House : ip?.type === "datacenter" ? Server : Network;
+  const address = ip?.ip;
+  const addressText = masked ? (address?.includes(":") ? "••••:••••:••••" : "•••.•••.•••.•••") : address;
 
   return (
-    <section className="identity-grid" id="identity" aria-busy={loading}>
-      <div className="panel ip-card">
-        <div className="panel-top">
-          <span className="card-label">
-            <Globe2 size={16} aria-hidden="true" />
-            {customIP ? "IP 地址查询" : "当前公网 IP"}
-          </span>
-          <span className="pill neutral">{identity?.version || "AUTO"}</span>
+    <div className={compact ? "identity compact" : "identity"} aria-busy={loading}>
+      <div className="identity-copy">
+        <div className="address-label">
+          {!compact && !customIP && <img src="/services/claude.svg" width="24" height="24" alt="" />}
+          <h1>{customIP ? "查询的 IP 地址" : compact ? "当前公网 IP" : "Claude · IP 纯净度检测"}</h1>
+          {address && <span className="ip-family">{address.includes(":") ? "IPv6" : "IPv4"}</span>}
         </div>
-
-        <div className="ip-main">
-          {loading ? (
-            <div className="ip-address" aria-label="正在识别公网 IP">
-              <span
-                className="skeleton-block"
-                style={{ width: "260px", height: "38px" }}
-              />
-            </div>
-          ) : (
-            <div
-              className={`ip-address ${identity?.ip?.includes(":") ? "ipv6" : ""}`}
-            >
-              <span>{identity?.ip || "暂未识别"}</span>
-              <button
-                type="button"
-                className="copy-btn"
-                aria-label="复制 IP 地址"
-                onClick={onCopy}
-                disabled={!identity}
-              >
-                <Copy size={16} aria-hidden="true" />
-              </button>
-            </div>
-          )}
-
-          <div className="ip-location">
-            <MapPin size={15} aria-hidden="true" />
-            {loading ? (
-              <span
-                className="skeleton-block"
-                style={{ width: "220px", height: "18px" }}
-              />
-            ) : (
-              <>
-                <span>{locationLabel}</span>
-                {identity && (
-                  <>
-                    <span className="location-dot" />
-                    <span className="muted">{identity.detectionSource}</span>
-                  </>
-                )}
-              </>
-            )}
-          </div>
+        <div className="address-line" aria-label={customIP ? "查询地址" : "当前公网 IP"}>
+          <strong className={addressText?.includes(":") ? "address long" : "address"} aria-live="polite">
+            {addressText || (loading ? <span className="skeleton-block" aria-label="正在识别公网 IP"/> : "暂未识别")}
+          </strong>
+          {address && <div className="address-tools">
+            <button className="icon-btn" aria-label="复制 IP 地址" title="复制 IP 地址" onClick={onCopy}><Copy size={18}/></button>
+            <button className="icon-btn" aria-label={masked ? "显示 IP" : "隐藏 IP"} title={masked ? "显示 IP" : "隐藏 IP"} onClick={()=>setMasked(!masked)}>
+              {masked ? <EyeOff size={19}/> : <Eye size={19}/>}
+            </button>
+          </div>}
         </div>
-
-        <div className="ip-details">
-          <div>
-            <span>
-              {identity?.ispBasis === "asn"
-                ? "运营商参考（ASN）"
-                : "网络运营商（ISP）"}
-            </span>
-            {loading ? (
-              <span
-                className="skeleton-block"
-                style={{ width: "160px", height: "20px", marginTop: "2px" }}
-              />
-            ) : (
-              <strong title={identity?.isp || undefined}>
-                {identity?.isp || "未知"}
-              </strong>
-            )}
+        {!compact && <>
+          <div className="facts">
+            <div><MapPin size={17}/>{loading ? <span className="skeleton-block"/> : <span>{location || "地区未知"}</span>}</div>
+            <div><Building2 size={17}/>{loading ? <span className="skeleton-block"/> : <span>
+              {ip?.isp || "运营商未知"}{ip?.ispBasis === "asn" && "（ASN 参考）"}
+              {asn && <small>{asn}</small>}
+            </span>}</div>
           </div>
-          <div>
-            <span>自治系统 ASN</span>
-            {loading ? (
-              <span
-                className="skeleton-block"
-                style={{ width: "86px", height: "20px", marginTop: "2px" }}
-              />
-            ) : (
-              <strong className="mono-val">{asnDisplay}</strong>
-            )}
+          <div className="signals">
+            {loading ? <span className="skeleton-block"/> : <>
+              <span><TypeIcon size={16}/>{ip?.typeLabel || "类型待确认"}</span>
+              <span className={risk.tone}><ShieldCheck size={16}/>{risk.summary}</span>
+              <span>ProxyCheck <b>{risk.score ?? "—"}</b><small>/ 100</small></span>
+            </>}
           </div>
-          <div>
-            <span>所在时区</span>
-            {loading ? (
-              <span
-                className="skeleton-block"
-                style={{ width: "130px", height: "20px", marginTop: "2px" }}
-              />
-            ) : (
-              <strong className="mono-val">{identity?.timezone || "—"}</strong>
-            )}
-          </div>
-        </div>
-
-        <WorldMap />
-
-        <div className="ip-source">
-          <span className="tiny-dot" />
-          <span>
-            {identity
-              ? `数据来源 ${identity.source || "IP 数据库"}`
-              : "连接公开 IP 数据源"}
-          </span>
-          <button
-            type="button"
-            onClick={onRefresh}
-            disabled={loading || busy}
-            aria-label="刷新当前 IP"
-          >
-            <RotateCw size={13} aria-hidden="true" />
-            <span>刷新</span>
-          </button>
+          {!customIP && <button type="button" className="claude-check" onClick={onClaude}>
+            <span>Claude 连接</span>
+            <span className={!result ? "" : connection === "资源可达" ? "clear" : "warn"}>{connection}</span>
+            {result && <small>{result.successful}/{result.total}{result.latency != null ? " · " + result.latency + " ms" : ""}</small>}
+            <ChevronRight size={15}/>
+          </button>}
+          {!customIP && <p className="scope-note">分数越低，通用风险越低。登录与对话权限需另行确认。</p>}
+        </>}
+        <div className="identity-actions">
+          {!compact && <button type="button" className="details-link" onClick={onDetails}>查看 IP 详情<ChevronRight size={15}/></button>}
+          {!customIP && <button type="button" className="refresh" onClick={onRefresh} disabled={loading || busy}><RotateCw size={14}/>刷新 IP</button>}
         </div>
       </div>
-
-      <div className="panel type-card">
-        <div className="panel-top">
-          <span className="card-label">网络身份</span>
-          <button
-            type="button"
-            className="icon-btn ghost"
-            onClick={onOpenHelp}
-            aria-label="查看网络分类说明"
-          >
-            <Info size={16} aria-hidden="true" />
-          </button>
-        </div>
-
-        <div
-          className={`type-symbol ${identity?.type === "datacenter" ? "server" : ""}`}
-        >
-          {typeIcon}
-          <span className="symbol-check">
-            {identity?.confidence === "low" ||
-            identity?.type === "unknown" ||
-            !identity ? (
-              <Info size={10} aria-hidden="true" />
-            ) : (
-              <Check size={10} aria-hidden="true" />
-            )}
-          </span>
-        </div>
-
-        {loading ? (
-          <>
-            <span
-              className="skeleton-block"
-              style={{ width: "120px", height: "28px", marginTop: "16px" }}
-            />
-            <span
-              className="skeleton-block"
-              style={{ width: "92px", height: "24px", marginTop: "10px" }}
-            />
-            <span
-              className="skeleton-block"
-              style={{ width: "100%", height: "42px", marginTop: "12px" }}
-            />
-          </>
-        ) : (
-          <>
-            <h2>{identity?.typeLabel || "类型待确认"}</h2>
-            <span
-              className={`pill ${
-                !identity ||
-                identity.type === "unknown" ||
-                identity.confidence === "low"
-                  ? "neutral"
-                  : "green"
-              }`}
-            >
-              {!identity || identity.type === "unknown"
-                ? "等待数据支持"
-                : identity.confidence === "low"
-                  ? "名称推断 · 待核验"
-                  : identity.classificationSource || "数据库分类参考"}
-            </span>
-            <p>
-              {identity?.classificationEvidence?.[0] ||
-                "暂无足够的网络类型数据。"}
-            </p>
-          </>
-        )}
-
-        <button type="button" className="text-link" onClick={onOpenHelp}>
-          查看判断依据
-        </button>
-      </div>
-    </section>
+      {!compact && <div className="globe" aria-hidden="true">
+        <NetworkGlobe latitude={ip?.latitude} longitude={ip?.longitude}/>
+      </div>}
+    </div>
   );
 }

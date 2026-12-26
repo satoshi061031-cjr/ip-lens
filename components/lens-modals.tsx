@@ -1,19 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { assessReputation, describeClaude } from "@/lib/reputation.js";
+import { useState } from "react";
 import {
   Activity,
   ArrowDownToLine,
   Check,
-  CircleHelp,
   ExternalLink,
   History,
   House,
   MapPin,
-  Settings2,
   ShieldCheck,
-  X,
 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { SERVICES } from "@/lib/network.js";
 import type {
   DiagnosticReport,
@@ -82,24 +87,8 @@ export default function LensModals({
   onRecordManual,
 }: LensModalsProps) {
   const [helpTab, setHelpTab] = useState<HelpTab>("classification");
-  const dialogRef = useRef<HTMLDialogElement | null>(null);
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    if (modal !== null) {
-      if (!dialog.open) dialog.showModal();
-      const prevOverflow = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
-      return () => {
-        document.body.style.overflow = prevOverflow;
-      };
-    }
-
-    if (dialog.open) dialog.close();
-  }, [modal]);
-
+  const risk = assessReputation(ip);
   const selectedService =
     modal?.type === "detail"
       ? SERVICES.find((s) => s.id === modal.serviceId) ?? null
@@ -107,49 +96,17 @@ export default function LensModals({
   const selectedResult =
     modal?.type === "detail" ? results[modal.serviceId] ?? null : null;
 
-  const ariaLabel =
-    modal?.type === "settings"
-      ? "检测设置"
-      : modal?.type === "help"
-        ? "检测说明"
-        : modal?.type === "history"
-          ? "检测记录"
-          : "服务检测详情";
-
   return (
-    <dialog
-      ref={dialogRef}
-      className="lens-dialog"
-      aria-label={ariaLabel}
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-      onClick={(e) => {
-        if (e.target === dialogRef.current) onClose();
-      }}
-    >
-      <div className="lens-dialog-inner">
-        <button
-          type="button"
-          className="modal-close-btn"
-          aria-label="关闭弹窗"
-          onClick={onClose}
-        >
-          <X size={16} aria-hidden="true" />
-        </button>
-
+    <Dialog open={modal !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="lens-dialog">
         {modal?.type === "settings" && (
           <>
-            <div className="modal-header">
-              <span className="modal-eyebrow">
-                <Settings2 size={14} aria-hidden="true" /> PREFERENCES
-              </span>
-              <h2 className="modal-title">检测设置</h2>
-              <p className="modal-intro">
-                调整采样方式，连接更完整的 IP 情报。
-              </p>
-            </div>
+            <DialogHeader className="text-left">
+              <DialogTitle className="modal-title">检测设置</DialogTitle>
+              <DialogDescription className="modal-intro">
+                设置服务检测的采样次数和等待时间。
+              </DialogDescription>
+            </DialogHeader>
 
             <label className="field-label">
               每个服务采样次数
@@ -212,15 +169,14 @@ export default function LensModals({
 
         {modal?.type === "help" && (
           <>
-            <div className="modal-header">
-              <span className="modal-eyebrow">
-                <CircleHelp size={14} aria-hidden="true" /> HOW IT WORKS
-              </span>
-              <h2 className="modal-title">每一个结果，都有依据。</h2>
-              <p className="modal-intro">
-                了解 IP 分类、地理归属、HTTPS 延迟测量与隐私边界。
-              </p>
-            </div>
+            <DialogHeader className="text-left">
+              <DialogTitle className="modal-title">
+                每一个结果，都有依据。
+              </DialogTitle>
+              <DialogDescription className="modal-intro">
+                查看 IP 分类依据、检测方法和数据使用说明。
+              </DialogDescription>
+            </DialogHeader>
 
             <div className="help-tabs" role="tablist" aria-label="说明主题">
               {HELP_TABS.map((t) => (
@@ -340,15 +296,12 @@ export default function LensModals({
 
         {modal?.type === "history" && (
           <>
-            <div className="modal-header">
-              <span className="modal-eyebrow">
-                <History size={14} aria-hidden="true" /> LOCAL HISTORY
-              </span>
-              <h2 className="modal-title">检测记录</h2>
-              <p className="modal-intro">
+            <DialogHeader className="text-left">
+              <DialogTitle className="modal-title">检测记录</DialogTitle>
+              <DialogDescription className="modal-intro">
                 最近 10 次完整检测，仅保存在当前浏览器。
-              </p>
-            </div>
+              </DialogDescription>
+            </DialogHeader>
 
             {reports.length ? (
               <div className="history-list">
@@ -391,21 +344,20 @@ export default function LensModals({
 
         {modal?.type === "detail" && selectedService && (
           <>
-            <div className="modal-header">
-              <span className="modal-eyebrow">
-                <Activity size={14} aria-hidden="true" /> SERVICE INSIGHT
-              </span>
-              <h2 className="modal-title">{selectedService.name}</h2>
-              <p className="modal-intro">
+            <DialogHeader className="text-left">
+              <DialogTitle className="modal-title">
+                {selectedService.name}{selectedService.id === "claude" && " · IP 纯净度依据"}
+              </DialogTitle>
+              <DialogDescription className="modal-intro">
                 {selectedService.domain} · 当前浏览器网络
-              </p>
-            </div>
+              </DialogDescription>
+            </DialogHeader>
 
             <div className="detail-stats">
               <div>
                 <span>资源连通性</span>
                 <strong>
-                  {selectedResult
+                  {selectedService.id === "claude" ? describeClaude(selectedResult, running) : selectedResult
                     ? selectedResult.status === "reachable"
                       ? "资源可达"
                       : "连接未确认"
@@ -429,8 +381,26 @@ export default function LensModals({
               </div>
             </div>
 
+            {selectedService.id === "claude" && (
+              <div className="claude-evidence">
+                <h3>出口 IP 风险 <span className={risk.tone}>{risk.summary}</span></h3>
+                <p>ProxyCheck 评分 {risk.score ?? "—"} / 100（{risk.level}） · {ip?.typeLabel || "类型待确认"}</p>
+                <dl>
+                  {Object.entries({vpn: "VPN", proxy:"代理", tor:"Tor", datacenter:"机房托管", abuser:"滥用记录"}).map(([key,label]) => {
+                    const flag = ip?.signals?.[key];
+                    return <div key={key}><dt>{label}</dt>
+                      <dd className={flag == null ? "" : flag ? "warn" : "clear"}>
+                        {flag == null ? "未知" : flag ? "已标记" : "未检出"}
+                      </dd></div>;
+                  })}
+                </dl>
+                {risk.reasons.map(reason => <p key={reason}>{reason}</p>)}
+                <p>评分来自第三方，无法判断 Anthropic 的账号风控。分流时，Claude 和 IP 查询可能使用不同出口。</p>
+                <a href="https://www.anthropic.com/legal/supported-regions" target="_blank" rel="noreferrer">查看 Anthropic 支持的地区</a>
+              </div>
+            )}
             <div className="evidence-box">
-              <b>测量依据</b>
+              <b>{selectedService.id === "claude" ? "claude.ai 公开图标响应" : "测量依据"}</b>
               <p>
                 {selectedResult?.evidence ||
                   "识别当前公网 IP 后自动检测，完成后将在此显示结果。"}
@@ -475,7 +445,7 @@ export default function LensModals({
             </div>
           </>
         )}
-      </div>
-    </dialog>
+      </DialogContent>
+    </Dialog>
   );
 }

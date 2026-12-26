@@ -22,3 +22,6 @@ dist/
 .agents/
 outputs/
 work/
+
+.taste-skill/
+.transfer-*/

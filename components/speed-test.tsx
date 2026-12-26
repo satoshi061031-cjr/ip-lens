@@ -7,8 +7,7 @@ import {
   ArrowDown,
   ArrowDownToLine,
   ArrowUp,
-  Clock3,
-  Globe2,
+  ChevronDown,
   History,
   Info,
   Play,
@@ -250,13 +249,11 @@ function Metric({
   label,
   value,
   unit,
-  hint,
   icon,
 }: {
   readonly label: string;
   readonly value: number | null | undefined;
   readonly unit: string;
-  readonly hint: string;
   readonly icon: ReactNode;
 }) {
   return (
@@ -269,7 +266,6 @@ function Metric({
         <strong>{numberLabel(value)}</strong>
         <span>{unit}</span>
       </div>
-      <p>{hint}</p>
     </div>
   );
 }
@@ -304,6 +300,7 @@ export default function SpeedTest({
   const budget = SPEED_MODES[mode];
   const budgetMiB = Math.round((budget.downloadBytes + budget.uploadBytes) / (1024 * 1024));
   const visibleMode = currentReport?.result.mode || mode;
+  const visibleIP = currentReport ? currentReport.sourceIP : sourceIP;
   const phase = progress?.phase || "latency";
   const percent = Math.min(100, Math.max(0, progress?.progress || 0));
 
@@ -383,7 +380,7 @@ export default function SpeedTest({
       if (partial) retain(partial, abort.signal.aborted ? "stopped" : "partial", ipSnapshot);
       else setState(abort.signal.aborted ? "stopped" : "failed");
       if (!abort.signal.aborted) {
-        setError("测速未能完整完成，请查看已获得的结果，或稍后重新测速。");
+        setError("测速中断，请稍后重试。");
       }
     } finally {
       runningRef.current = false;
@@ -436,206 +433,139 @@ export default function SpeedTest({
       aria-busy={running}
     >
       <div className={styles.heading}>
-        <div>
-          <span className={styles.eyebrow}>NETWORK PERFORMANCE</span>
-          <h2 id="speed-test-heading">网络测速</h2>
-          <p>从当前浏览器出发，实测与 Cloudflare 节点之间的传输表现。</p>
-        </div>
-        <button
-          type="button"
-          className={styles.export}
-          disabled={!currentReport || running}
-          onClick={() => currentReport && exportReport(currentReport)}
-        >
-          <ArrowDownToLine size={15} aria-hidden="true" />
-          导出测速报告
-        </button>
+        <h2 id="speed-test-heading">网络测速</h2>
+        {currentReport && (
+          <button
+            type="button"
+            className={styles.export}
+            onClick={() => exportReport(currentReport)}
+          >
+            <ArrowDownToLine size={16} aria-hidden="true" />
+            导出测速报告
+          </button>
+        )}
       </div>
 
-      <div className={styles.panel}>
-        <div className={styles.toolbar}>
-          <div className={styles.server}>
-            <span className={styles.serverIcon}>
-              <Globe2 size={18} aria-hidden="true" />
-            </span>
-            <div>
-              <strong>Cloudflare 节点</strong>
-              <span>当前浏览器 · HTTPS 测量</span>
-            </div>
-          </div>
-
-          <div className={styles.controls}>
-            <div className={styles.mode} role="group" aria-label="测速模式">
-              {(["quick", "standard"] as const).map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  aria-pressed={mode === item}
-                  disabled={running || disabled}
-                  className={mode === item ? styles.selected : ""}
-                  onClick={() => setMode(item)}
-                >
-                  {item === "quick" ? "快速" : "标准"}
-                </button>
-              ))}
-            </div>
-            {running ? (
-              <button
-                type="button"
-                className={styles.stop}
-                disabled={stopping}
-                onClick={stop}
-              >
-                <Square size={14} aria-hidden="true" />
-                {stopping ? "正在停止" : "停止测速"}
-              </button>
-            ) : (
-              <button
-                type="button"
-                className={styles.start}
-                disabled={disabled}
-                onClick={start}
-              >
-                <Play size={14} aria-hidden="true" />
-                {state === "idle" ? "开始测速" : "重新测速"}
-              </button>
-            )}
-          </div>
+      <div className={styles.toolbar}>
+        <div className={styles.mode} role="group" aria-label="测速模式">
+          {(["quick", "standard"] as const).map((item) => (
+            <button
+              key={item}
+              type="button"
+              aria-pressed={mode === item}
+              disabled={running || disabled}
+              onClick={() => setMode(item)}
+            >
+              {item === "quick" ? "快速" : "标准"}
+            </button>
+          ))}
         </div>
+        <p id="speed-budget" className={styles.allowance}>
+          Cloudflare · 最长 {Math.round(budget.maxDurationMs / 1000)} 秒 · 最多 {budgetMiB} MiB
+          <span>（另计协议开销）</span>
+        </p>
+        {running ? (
+          <button type="button" className={styles.stop} disabled={stopping} onClick={stop}>
+            <Square size={14} aria-hidden="true" />
+            {stopping ? "正在停止" : "停止测速"}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className={styles.start}
+            disabled={disabled}
+            aria-describedby="speed-budget"
+            onClick={start}
+          >
+            <Play size={14} aria-hidden="true" />
+            {state === "idle" ? "开始测速" : "重新测速"}
+          </button>
+        )}
+      </div>
 
-        <div className={styles.allowance}>
-          <Info size={14} aria-hidden="true" />
-          <p>
-            {mode === "quick" ? "快速" : "标准"}模式请求数据量上限为{" "}
-            <b>{budgetMiB} MiB</b>，实际流量另含协议开销；使用移动网络时请留意流量。
-          </p>
-          <span>{Math.round(budget.maxDurationMs / 1000)} 秒时限</span>
-        </div>
+      <div className={styles.metrics}>
+        <Metric
+          label="下载速度"
+          value={values?.downloadMbps}
+          unit="Mbps"
+          icon={<ArrowDown size={17} aria-hidden="true" />}
+        />
+        <Metric
+          label="上传速度"
+          value={values?.uploadMbps}
+          unit="Mbps"
+          icon={<ArrowUp size={17} aria-hidden="true" />}
+        />
+        <Metric
+          label="HTTPS 延迟"
+          value={values?.latencyMs}
+          unit="ms"
+          icon={<Activity size={17} aria-hidden="true" />}
+        />
+        <Metric
+          label="抖动"
+          value={values?.jitterMs}
+          unit="ms"
+          icon={<Waves size={17} aria-hidden="true" />}
+        />
+      </div>
 
-        <div className={styles.metrics}>
-          <Metric
-            label="下载速度"
-            value={values?.downloadMbps}
-            unit="Mbps"
-            hint="已完成下载采样"
-            icon={<ArrowDown size={15} aria-hidden="true" />}
-          />
-          <Metric
-            label="上传速度"
-            value={values?.uploadMbps}
-            unit="Mbps"
-            hint="服务器确认后计入"
-            icon={<ArrowUp size={15} aria-hidden="true" />}
-          />
-          <Metric
-            label="HTTPS 延迟"
-            value={values?.latencyMs}
-            unit="ms"
-            hint="成功采样中位数"
-            icon={<Activity size={15} aria-hidden="true" />}
-          />
-          <Metric
-            label="抖动"
-            value={values?.jitterMs}
-            unit="ms"
-            hint="相邻延迟变化"
-            icon={<Waves size={15} aria-hidden="true" />}
-          />
-        </div>
-
+      {state !== "idle" && (
         <div className={styles.progressArea}>
-          <div className={styles.progressTop}>
-            <div className={styles.phase} aria-live="polite">
-              <span className={running ? styles.pulse : styles.statusDot} />
-              <strong>{stateNames[state]}</strong>
-              <span>
-                {running
-                  ? phaseNames[phase]
-                  : restored
-                    ? "正在查看本地记录"
-                    : state === "partial" || state === "stopped"
-                      ? "已保留实际测得的数据"
-                      : state === "complete"
-                        ? `${visibleMode === "quick" ? "快速" : "标准"}模式 · 本次测量结束`
-                        : "手动开始后测量"}
-              </span>
-            </div>
+          <div className={styles.phase}>
+            <span role="status">
+              {restored && currentReport && `历史记录 · ${dateLabel(currentReport.result.finishedAt)} · `}
+              {running
+                ? phaseNames[phase]
+                : `${visibleMode === "quick" ? "快速" : "标准"}模式 · ${stateNames[state]}`}
+            </span>
             <span className={styles.elapsed}>
-              <Clock3 size={13} aria-hidden="true" />
-              {state === "idle" ? "尚未开始" : elapsedLabel(elapsedMs)}
+              {running && `${Math.round(percent)}% · `}
+              {elapsedLabel(elapsedMs)}
             </span>
           </div>
-
-          {(!restored || state === "complete") && (
+          {running && (
             <div
               className={styles.progressTrack}
               role="progressbar"
-              aria-label="测速流程进度"
+              aria-label="测速进度"
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-valuenow={Math.round(
-                currentReport && state === "complete" ? 100 : percent
-              )}
+              aria-valuenow={Math.round(percent)}
             >
-              <span
-                style={{
-                  width: `${currentReport && state === "complete" ? 100 : percent}%`,
-                }}
-              />
+              <span style={{ width: `${percent}%` }} />
             </div>
           )}
-
-          <div className={styles.transfer}>
-            <span>
-              下载有效载荷 <b>{byteLabel(values?.downloadBytes || 0)}</b>
-            </span>
-            <span>
-              上传有效载荷 <b>{byteLabel(values?.uploadBytes || 0)}</b>
-            </span>
-            <span>
-              {currentReport?.sourceIP
-                ? `起始出口 ${currentReport.sourceIP}`
-                : sourceIP
-                  ? `当前出口 ${sourceIP}`
-                  : "当前浏览器网络"}
-            </span>
-          </div>
+          {values && (
+            <div className={styles.transfer}>
+              <span>已下载 <b>{byteLabel(values.downloadBytes)}</b></span>
+              <span>已上传 <b>{byteLabel(values.uploadBytes)}</b></span>
+              {visibleIP && <span>起始出口 <b>{visibleIP}</b></span>}
+            </div>
+          )}
         </div>
+      )}
 
-        {error || currentReport?.result.errors.length || (disabled && !running) ? (
-          <div className={styles.message} role="status">
-            <Info size={15} aria-hidden="true" />
-            <p>
-              {disabled && !running
-                ? "另一项网络检测正在进行，完成后可开始测速。"
-                : error || currentReport?.result.errors.join("；")}
-            </p>
-          </div>
-        ) : null}
-
-        <div className={styles.method}>
-          <p>
-            测速反映当前浏览器到 Cloudflare 的路径，代理 / VPN
-            及网络负载会影响结果。查询其他 IP
-            不会切换测速出口，结果也不代表运营商承诺带宽。
-          </p>
-          <p>
-            Mbps 为兆比特 / 秒（8 Mbps = 1 MB/s）；延迟为 HTTPS 请求耗时，非 ICMP
-            Ping。抖动取相邻成功延迟采样差的平均绝对值。失败的项目显示「—」。
-          </p>
-          <p>
-            Cloudflare 会接收测速请求的 IP 与连接元数据。本工具不调用其 __results
-            结果上报接口；最近 5 次记录仅保存在此浏览器，不含 API Key。
-          </p>
-        </div>
-      </div>
+      {disabled && !running && (
+        <p className={styles.message} role="status">
+          <Info size={16} aria-hidden="true" />
+          请使用当前出口 IP，并等待其他检测结束后再测速。
+        </p>
+      )}
+      {(error || Boolean(currentReport?.result.errors.length)) && (
+        <p className={styles.message} role="alert">
+          <Info size={16} aria-hidden="true" />
+          {currentReport?.result.errors.join("。") || error}
+        </p>
+      )}
 
       {reports.length > 0 && (
         <details className={styles.history}>
           <summary>
-            <History size={14} aria-hidden="true" />
-            <span>最近测速记录</span>
-            <small>{reports.length} / 5 · 仅保存在此浏览器</small>
+            <History size={16} aria-hidden="true" />
+            最近测速记录
+            <small>本机 {reports.length} 条</small>
+            <ChevronDown size={16} aria-hidden="true" />
           </summary>
           <div className={styles.historyList}>
             {reports.map((report) => (
@@ -664,9 +594,8 @@ export default function SpeedTest({
                         : "部分结果"}
                   </span>
                   <span className={styles.historyRates}>
-                    ↓ {numberLabel(report.result.downloadMbps)}
-                    <i> / </i>↑ {numberLabel(report.result.uploadMbps)}
-                    <small> Mbps</small>
+                    下载 {numberLabel(report.result.downloadMbps)}
+                    {" · "}上传 {numberLabel(report.result.uploadMbps)} Mbps
                   </span>
                 </button>
                 <button
@@ -682,6 +611,25 @@ export default function SpeedTest({
           </div>
         </details>
       )}
+      <details className={styles.method}>
+        <summary>
+          <Info size={16} aria-hidden="true" />
+          测速方法与隐私
+          <ChevronDown size={16} aria-hidden="true" />
+        </summary>
+        <p>
+          浏览器向 Cloudflare 发送 HTTPS 请求。代理、VPN 和网络负载会影响结果。
+          查询其他 IP 不会改变测速出口。
+        </p>
+        <p>
+          速率只计入完整下载和服务器确认的上传，8 Mbps 等于 1 MB/s。
+          延迟取成功请求耗时的中位数，抖动取相邻样本耗时差的绝对值均值。未测得的项目显示「—」。
+        </p>
+        <p>
+          Cloudflare 可见请求的 IP 和连接信息。本站不会向其上报测速结果。
+          最近 5 条记录仅保存在当前浏览器，导出文件含起始出口 IP。
+        </p>
+      </details>
     </section>
   );
 }

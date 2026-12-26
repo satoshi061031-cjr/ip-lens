@@ -231,7 +231,6 @@ export function useIPLens() {
         manual: {},
       };
       writeReports([report, ...readReportsSnapshot()]);
-      notify("检测完成，结果已保存在此浏览器");
     } catch (err: unknown) {
       const aborted = err instanceof DOMException && err.name === "AbortError";
       notify(aborted ? "已停止，保留已完成的测量" : "检测中断，请检查网络后重试");
@@ -242,10 +241,11 @@ export function useIPLens() {
 
   const lookup = useCallback(
     async (target = "", key = apiKey) => {
-      if (running || speedRunning) {
+      if (speedRunning || (running && !target)) {
         notify("请先停止正在进行的网络检测，再切换 IP");
         return;
       }
+      if (running) diagController.current?.abort();
       lookupController.current?.abort();
       const ctrl = new AbortController();
       lookupController.current = ctrl;
@@ -407,11 +407,16 @@ export function useIPLens() {
       const value = (target ?? query).trim();
       if (!validateIP(value)) {
         notify("请输入有效的 IPv4 或 IPv6 地址");
-        return;
+        return false;
+      }
+      if (speedRunning) {
+        notify("请先停止网络测速，再查询其他 IP");
+        return false;
       }
       void lookup(value);
+      return true;
     },
-    [lookup, notify, query]
+    [lookup, notify, query, speedRunning]
   );
 
   return {

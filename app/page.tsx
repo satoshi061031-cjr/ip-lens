@@ -1,16 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Check,
-  Globe2,
-  Info,
-  Search,
-  Square,
-  Zap,
-} from "lucide-react";
+import { Info } from "lucide-react";
 import SiteHeader, { type NavSection } from "@/components/site-header";
 import IPIdentity from "@/components/ip-identity";
 import NetworkRisk from "@/components/network-risk";
@@ -19,9 +10,6 @@ import SpeedTest from "@/components/speed-test";
 import ServiceDiagnostics from "@/components/service-diagnostics";
 import LensModals, { type ActiveModal } from "@/components/lens-modals";
 import { useIPLens } from "@/hooks/use-ip-lens";
-import { SERVICES } from "@/lib/network.js";
-
-const SAMPLE_IPS = ["1.1.1.1", "8.8.8.8", "2606:4700:4700::1111"] as const;
 
 export default function Home() {
   const lens = useIPLens();
@@ -35,158 +23,54 @@ export default function Home() {
 
   function navigate(section: NavSection) {
     setActive(section);
-    if (section === "history") {
-      setModal({ type: "history" });
-      return;
-    }
-    document
-      .getElementById(section)
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    window.scrollTo({top: 0, behavior: "instant"});
   }
 
   return (
     <div className="app-shell" id="overview">
-      <SiteHeader
-        active={active}
-        onNavigate={navigate}
-        onOpenHelp={() => setModal({ type: "help" })}
-        onOpenSettings={() => setModal({ type: "settings" })}
+      <SiteHeader active={active} onNavigate={navigate}
+        onHistory={() => setModal({type:"history"})}
+        onSettings={() => setModal({type:"settings"})}
+        query={lens.query} onChange={lens.setQuery}
+        onSubmit={() => {
+          if (lens.submitQuery()) navigate("overview");
+        }}
       />
-
-      <div className="main-shell">
-        <main>
-          <section className="page-heading">
-            <div className="hero-copy">
-              <div className="hero-wordmark">
-                <span className="live-dot" />
-                <span>IP LENS · NETWORK INTELLIGENCE</span>
-              </div>
-              <h1>
-                你的 IP，<span>一目了然。</span>
-              </h1>
-              <p className="hero-description">
-                看清网络身份，感知每一次连接。从公网归属、风险画像到吞吐测速与全球服务连通，给出有据可查的实时答案。
-              </p>
-            </div>
-
-            <div className="hero-actions">
-              <button
-                type="button"
-                className={`primary-btn ${lens.running ? "stop-btn" : ""}`}
-                onClick={lens.startDiagnostics}
-                disabled={
-                  (lens.loadingIP && !lens.running) ||
-                  lens.customIP ||
-                  !lens.currentIP ||
-                  lens.speedRunning
-                }
-              >
-                {lens.running ? (
-                  <Square size={15} aria-hidden="true" />
-                ) : (
-                  <Zap size={16} aria-hidden="true" />
-                )}
-                <span>
-                  {lens.running
-                    ? `停止检测 · ${lens.progress}/${SERVICES.length}`
-                    : lens.lastRun ? "重新检测服务" : "检测服务连通"}
-                </span>
-                {!lens.running && <ArrowRight size={16} aria-hidden="true" />}
-              </button>
-              <p className="hero-caption">
-                <span className="live-dot" />
-                <span>识别公网 IP 后自动检测 · 无需登录</span>
-              </p>
-            </div>
-          </section>
-
-          <div className="lookup-wrap">
-            <form
-              className="lookup-bar"
-              onSubmit={(e) => {
-                e.preventDefault();
-                lens.submitQuery();
-              }}
-            >
-              <Search size={18} aria-hidden="true" />
-              <input
-                aria-label="查询 IP 地址"
-                placeholder="输入任意公网 IPv4 / IPv6 地址，查询归属与风险…"
-                value={lens.query}
-                onChange={(e) => lens.setQuery(e.target.value)}
-                maxLength={60}
-              />
-              <span className="key-hint">IPv4 / IPv6</span>
-              <button type="submit" disabled={lens.loadingIP || busy}>
-                <span>查询 IP</span>
-                <ArrowRight size={14} aria-hidden="true" />
-              </button>
-            </form>
-
-            <div className="sample-ips" aria-label="快捷示例 IP">
-              <span>快速查询示例：</span>
-              {SAMPLE_IPS.map((sample) => (
-                <button
-                  key={sample}
-                  type="button"
-                  className="sample-chip"
-                  disabled={lens.loadingIP || busy}
-                  onClick={() => lens.submitQuery(sample)}
-                >
-                  {sample}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {lens.ipError && (
-            <div className="notice error" role="alert">
-              <Info size={16} aria-hidden="true" />
-              <span>{lens.ipError}</span>
-              <button type="button" onClick={() => void lens.lookup()}>
-                重新识别
-              </button>
-            </div>
-          )}
-
-          {lens.customIP && (
-            <div className="notice" role="status">
-              <Info size={16} aria-hidden="true" />
-              <span>
-                当前查看自定义 IP。连通性与测速仅适用于当前浏览器的真实出口。
-              </span>
-              <button type="button" onClick={() => void lens.lookup()}>
-                返回当前出口
-              </button>
-            </div>
-          )}
-
-          <IPIdentity
-            ip={lens.ip}
-            loading={lens.loadingIP}
-            customIP={lens.customIP}
-            busy={busy}
-            onCopy={() => void lens.copyIP()}
-            onRefresh={() => void lens.lookup()}
-            onOpenHelp={() => setModal({ type: "help" })}
-          />
-
+      <main id="main" tabIndex={-1} className="wrap">
+        {lens.ipError && <div className="notice error" role="alert">
+          <Info size={16} aria-hidden="true" />
+          <span>{lens.ipError}</span>
+          <button type="button" disabled={busy} onClick={() => void lens.lookup()}>重新识别</button>
+        </div>}
+        {lens.customIP && <div className="notice" role="status">
+          <span>查询其他 IP 时仅显示归属与风险，连通性和测速需要使用当前出口。</span>
+          <button type="button" onClick={() => {navigate("overview");void lens.lookup();}}>返回当前出口</button>
+        </div>}
+        <section className="hero" data-enter="" hidden={active === "speed-test"}>
+          <IPIdentity ip={lens.ip} loading={lens.loadingIP} customIP={lens.customIP} busy={busy}
+            compact={active === "identity"}
+            result={lens.results.claude} running={lens.running}
+            onClaude={() => setModal({type:"detail",serviceId:"claude"})}
+            onCopy={() => void lens.copyIP()} onRefresh={() => void lens.lookup()}
+            onDetails={() => navigate("identity")}/>
+        </section>
+        {active === "identity" && <div className="detail-pane">
           <NetworkRisk data={lens.ip} loading={lens.loadingIP} />
-
-          <IPOwnership
-            data={lens.loadingIP ? null : lens.ip}
-            loading={lens.loadingIP}
-            onExport={
-              lens.ip && !lens.loadingIP ? lens.exportOwnership : undefined
-            }
-          />
-
-          <SpeedTest
-            disabled={lens.running || lens.loadingIP}
-            onRunningChange={lens.setSpeedRunning}
-            sourceIP={lens.currentIP || undefined}
-          />
-
+          <IPOwnership data={lens.loadingIP ? null : lens.ip} loading={lens.loadingIP}
+            onExport={lens.ip && !lens.loadingIP ? lens.exportOwnership : undefined} />
+          <button type="button" className="details-link" onClick={() => setModal({type:"help"})}>查看分类依据与数据来源</button>
+        </div>}
+        <div hidden={active !== "speed-test"} className="speed-pane">
+          {lens.running && <div className="notice"><span>服务检测正在进行，完成后可以测速。</span>
+            <button type="button" onClick={lens.startDiagnostics}>停止检测</button>
+          </div>}
+          <SpeedTest disabled={lens.running || lens.loadingIP || lens.customIP || !lens.currentIP}
+            onRunningChange={lens.setSpeedRunning} sourceIP={lens.currentIP || undefined} />
+        </div>
+        {active === "overview" && !lens.customIP && <div className="service-pane">
+          {lens.speedRunning && <div className="notice"><span>网络测速进行中</span>
+            <button type="button" onClick={() => navigate("speed-test")}>查看测速</button>
+          </div>}
           <ServiceDiagnostics
             onRun={lens.startDiagnostics}
             disabled={lens.loadingIP || lens.customIP || !lens.currentIP || lens.speedRunning}
@@ -209,38 +93,16 @@ export default function Home() {
             onExport={() => lens.exportReport()}
             onOpenHelp={() => setModal({ type: "help" })}
           />
+        </div>}
+      </main>
+      <footer className="wrap site-footer">
+        <span>IP Lens · MIT</span>
+        <a href="/services/icons-credits.json" target="_blank" rel="noreferrer">服务名称与标志归各自所有</a>
+        <a href="https://github.com/satoshi061031-cjr/ip-lens" target="_blank" rel="noreferrer">GitHub</a>
+        <button type="button" onClick={() => setModal({type:"help"})}>方法与隐私</button>
+      </footer>
 
-          <footer>
-            <div className="footer-brand">
-              <Globe2 size={16} aria-hidden="true" />
-              IP LENS <span>让网络，更透明。</span>
-            </div>
-            <span className="footer-license">OPEN SOURCE · MIT LICENSE</span>
-            <div className="footer-actions">
-              <a
-                href="https://github.com/satoshi061031-cjr/ip-lens"
-                target="_blank"
-                rel="noreferrer"
-              >
-                查看源码 <ArrowUpRight size={13} aria-hidden="true" />
-              </a>
-              <button
-                type="button"
-                onClick={() => setModal({ type: "help" })}
-              >
-                方法与隐私 <ArrowUpRight size={13} aria-hidden="true" />
-              </button>
-            </div>
-          </footer>
-        </main>
-      </div>
-
-      {lens.toast && (
-        <div className="toast" role="status">
-          <Check size={16} aria-hidden="true" />
-          <span>{lens.toast}</span>
-        </div>
-      )}
+      {lens.toast && <div className="toast" role="status">{lens.toast}</div>}
 
       <LensModals
         modal={modal}

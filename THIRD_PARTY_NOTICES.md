@@ -3,8 +3,13 @@
 The original application code is licensed under the MIT License in `LICENSE`.
 Dependencies remain subject to their own licenses; the project license does not
 replace them. Their notices and license texts are distributed by their npm
-packages. This repository does not vendor the Sites starter, its connector
-runtime, or the shadcn stylesheet used by the hosted prototype.
+packages. The shadcn/ui primitives and accompanying stylesheet are covered by
+the [shadcn MIT license](vendor/shadcn-tailwind-4.13.0.LICENSE.md).
+The globe uses a compact land mask derived from
+[Natural Earth 1:110m land](https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/)
+([public domain](https://www.naturalearthdata.com/about/terms-of-use/)).
+Service marks come from SVG Logos and Simple Icons (CC0-1.0 collections).
+See [per-icon credits](public/services/icons-credits.json).
 
 Principal dependencies include:
 
@@ -14,6 +19,8 @@ Principal dependencies include:
 | Next.js | MIT |
 | Vinext | MIT |
 | Lucide React | ISC |
+| Radix UI, clsx, tailwind-merge | MIT |
+| class-variance-authority | Apache-2.0 |
 | Vite and Vite React / RSC plugins | MIT |
 | Cloudflare Vite plugin and Wrangler | MIT |
 | Cloudflare Workers types | MIT OR Apache-2.0 |
