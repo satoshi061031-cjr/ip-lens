@@ -2,20 +2,20 @@
 name: IP Lens — Precision Network Intelligence
 colors:
   background: '#09090b'
-  surface: '#111114'
-  surface-container-low: '#111114'
-  surface-container: '#16161a'
-  surface-container-high: '#1c1c21'
-  on-background: '#f4f4f5'
+  surface: '#111113'
+  surface-container-low: '#111113'
+  surface-container: '#18181b'
+  surface-container-high: '#1f1f23'
+  on-background: '#fafafa'
   on-surface: '#e4e4e7'
   on-surface-variant: '#a1a1aa'
   outline: '#27272a'
-  outline-variant: '#1f1f24'
-  primary: '#18a979'
-  on-primary: '#052e22'
-  primary-container: '#102821'
-  on-primary-container: '#34c796'
-  success: '#34c796'
+  outline-variant: '#1e1e21'
+  primary: '#f4f4f5'
+  on-primary: '#09090b'
+  primary-container: '#1c1c20'
+  on-primary-container: '#fafafa'
+  success: '#86c9b0'
   warning: '#eab354'
   error: '#ec7a8c'
 typography:
@@ -76,26 +76,26 @@ IP Lens embodies a restrained, clinical network-diagnostic instrument inspired b
 
 ### Primary Foundation
 - **Obsidian Canvas** (`#09090b`) — Root viewport background; off-black Zinc-950 depth, never pure `#000000`.
-- **Carbon Surface** (`#111114`) — Primary panel and card fill; subtle step above canvas for clear containment.
-- **Recessed Slate** (`#16161a`) — Footers, recessed metric boxes, tabs track, and form inputs.
-- **Elevated Graphite** (`#1c1c21`) — Interactive hover background shift for cards and secondary buttons.
+- **Carbon Surface** (`#111113`) — Primary panel and card fill; subtle step above canvas for clear containment.
+- **Recessed Zinc** (`#18181b`) — Footers, recessed metric boxes, tabs track, and form inputs.
+- **Elevated Graphite** (`#1f1f23`) — Interactive hover background shift for cards and secondary buttons.
 - **Structural Hairline** (`#27272a`) — Primary 1px card and control borders.
-- **Whisper Divider** (`#1f1f24`) — Internal row dividers and subtle separators.
+- **Whisper Divider** (`#1e1e21`) — Internal row dividers and subtle separators.
 
-### Accent & Interactive (Single Calibrated Accent, Saturation < 80%)
-- **Emerald Signal** (`#18a979`) — Singular primary CTA fill, progress bar fill, and active focus ring.
-- **Emerald Luminous** (`#34c796`) — High-contrast emerald text, links, active nav markers, and icons on dark surfaces (8.9:1 contrast on `#111114`).
-- **Deep Pine Ink** (`#052e22`) — High-contrast text on primary Emerald Signal buttons.
-- **Emerald Tint** (`rgba(24, 169, 121, 0.12)`) — Soft tinted pill backgrounds and active tab fills.
+### Accent & Interactive (Swiss Monochrome — Zero Chromatic Noise)
+- **Alabaster Primary** (`#f4f4f5`) — Solid crisp white primary CTA fill, progress bars, and high-priority actions.
+- **Obsidian Ink** (`#09090b`) — High-contrast text on Alabaster Primary buttons (18.2:1 contrast).
+- **Pure Alabaster** (`#fafafa`) — Crisp white active nav markers, links, icons, and live status dots.
+- **Frosted Tint** (`rgba(250, 250, 250, 0.08)`) — Soft monochrome pill backgrounds and active tab fills.
 
 ### Typography & Text Hierarchy
-- **Alabaster White** (`#f4f4f5`) — Primary display headlines, IP addresses, primary numeric figures.
+- **Alabaster White** (`#fafafa`) — Primary display headlines, IP addresses, primary numeric figures.
 - **Silver Ink** (`#e4e4e7`) — Primary body text, card headings, form inputs.
-- **Muted Zinc** (`#a1a1aa`) — Secondary descriptions, field labels, helper copy (7.3:1 contrast on `#111114`).
-- **Steel Metadata** (`#8e8e98`) — Tertiary timestamps, units, source attributions (≥ 5.4:1 WCAG AA contrast).
+- **Muted Zinc** (`#a1a1aa`) — Secondary descriptions, field labels, helper copy, headline secondary tone (7.4:1 contrast on `#111113`).
+- **Steel Metadata** (`#8e8e96`) — Tertiary timestamps, units, source attributions (≥ 5.2:1 WCAG AA contrast).
 
-### Functional States
-- **Clear / Reachable** (`#34c796`) — Verified reachable services, low risk scores, active live dots.
+### Functional States (Reserved Strictly for Diagnostic Data)
+- **Clear / Reachable** (`#86c9b0`) — Restrained desaturated sage reserved strictly for verified reachable / low-risk diagnostic states.
 - **Caution / Uncertain** (`#eab354`) — Medium risk scores, flagged VPN/proxy signals, partial results.
 - **Alert / Stop / Error** (`#ec7a8c`) — High risk scores, stop-test actions, inline error banners.
 
@@ -106,10 +106,10 @@ IP Lens embodies a restrained, clinical network-diagnostic instrument inspired b
 - **Banned Fonts:** `Inter` and generic serif stacks (`Georgia`, `Times New Roman`, `Garamond`).
 
 ## 4. Component Stylings
-- **Buttons:** Flat architectural surfaces, `10px` radius, zero outer neon glow. Primary uses Emerald Signal fill (`#18a979`) with Deep Pine Ink (`#052e22`) text and tactile `active:scale-[0.98]` push feedback. Secondary uses translucent outline (`#27272a`) with hover elevation (`#1c1c21`). Minimum height `44px` on touch/mobile viewports.
-- **Cards & Panels:** Consistent `14px` corner radius (`10px` for compact nested items), Carbon Surface fill (`#111114`), crisp 1px Structural Hairline border (`#27272a`), generous internal padding (`20px–24px`).
+- **Buttons:** Flat architectural surfaces, `10px` radius, zero outer neon glow. Primary uses Alabaster Primary fill (`#f4f4f5`) with Obsidian Ink (`#09090b`) text and tactile `active:scale-[0.98]` push feedback. Secondary uses translucent outline (`#27272a`) with hover elevation (`#1f1f23`). Minimum height `44px` on touch/mobile viewports.
+- **Cards & Panels:** Consistent `14px` corner radius (`10px` for compact nested items), Carbon Surface fill (`#111113`), crisp 1px Structural Hairline border (`#27272a`), generous internal padding (`20px–24px`).
 - **Navigation:** Sticky translucent header (`rgba(9, 9, 11, 0.85)` + `backdrop-filter: blur(12px)`), single-row horizontal navigation on desktop, horizontally scrollable `44px`-tall pill bar on mobile.
-- **Inputs & Forms:** Label above field (`13px–14px`), Recessed Slate fill (`#16161a`), `10px` radius, Emerald focus ring (`2px solid #34c796`, `2px` offset), helper copy below (`12px–13px`).
+- **Inputs & Forms:** Label above field (`13px–14px`), Recessed Zinc fill (`#18181b`), `10px` radius, crisp monochrome focus ring (`2px solid #e4e4e7`, `2px` offset), helper copy below (`12px–13px`).
 - **Loaders:** Dimension-matched Skeleton shimmer blocks (`components/ui/skeleton.tsx`) for IP identity, risk telemetry, ownership fields, and active service probes — no circular spinning icons.
 - **Modals / Dialogs:** Built on native HTML `<dialog>` (`showModal()`) with built-in focus trapping, Escape dismissal, blurred backdrop, and background scroll lock. Dense documentation inside Help modal is organized with interactive Tabs.
 

@@ -6,40 +6,40 @@
   color-scheme: dark;
   --background: #09090b;
   --foreground: #e4e4e7;
-  --card: #111114;
+  --card: #111113;
   --card-foreground: #e4e4e7;
-  --popover: #111114;
+  --popover: #111113;
   --popover-foreground: #e4e4e7;
-  --primary: #18a979;
-  --primary-text: #34c796;
-  --primary-hover: #1fbe88;
-  --primary-foreground: #052e22;
+  --primary: #f4f4f5;
+  --primary-text: #fafafa;
+  --primary-hover: #ffffff;
+  --primary-foreground: #09090b;
   --secondary: #18181b;
   --secondary-foreground: #e4e4e7;
-  --muted: #16161a;
+  --muted: #18181b;
   --muted-foreground: #a1a1aa;
-  --accent: #102821;
-  --accent-foreground: #34c796;
+  --accent: #1c1c20;
+  --accent-foreground: #fafafa;
   --destructive: #ec7a8c;
   --border: #27272a;
   --border-strong: #3f3f46;
   --input: #27272a;
-  --ring: #34c796;
+  --ring: #e4e4e7;
   --radius: 0.625rem;
   --radius-card: 14px;
   --radius-control: 10px;
   --radius-chip: 6px;
-  --surface: #111114;
-  --surface-soft: #16161a;
-  --surface-hover: #1c1c21;
-  --text-strong: #f4f4f5;
+  --surface: #111113;
+  --surface-soft: #18181b;
+  --surface-hover: #1f1f23;
+  --text-strong: #fafafa;
   --text-muted: #a1a1aa;
-  --text-faint: #8e8e98;
-  --accent-soft: rgba(24, 169, 121, 0.12);
-  --accent-border: rgba(52, 199, 150, 0.28);
-  --line-soft: #1f1f24;
-  --success: #34c796;
-  --success-soft: rgba(52, 199, 150, 0.12);
+  --text-faint: #8e8e96;
+  --accent-soft: rgba(250, 250, 250, 0.08);
+  --accent-border: rgba(250, 250, 250, 0.22);
+  --line-soft: #1e1e21;
+  --success: #86c9b0;
+  --success-soft: rgba(134, 201, 176, 0.12);
   --warning: #eab354;
   --warning-soft: rgba(234, 179, 84, 0.12);
   --danger: #ec7a8c;
@@ -87,7 +87,7 @@ html {
 
 body {
   margin: 0;
-  background: radial-gradient(ellipse 80% 420px at 70% -80px, rgba(24, 169, 121, 0.08) 0%, transparent 65%), var(--background);
+  background: radial-gradient(ellipse 80% 420px at 70% -80px, rgba(250, 250, 250, 0.045) 0%, transparent 65%), var(--background);
   color: var(--foreground);
   font-family: var(--font-ui);
   font-size: 14px;
@@ -156,8 +156,8 @@ svg {
 }
 
 ::selection {
-  background: rgba(24, 169, 121, 0.28);
-  color: #f4f4f5;
+  background: rgba(250, 250, 250, 0.2);
+  color: #fafafa;
 }
 
 /* Shell & Sticky Header */
@@ -276,7 +276,7 @@ svg {
 .nav-item.active .nav-count {
   color: var(--primary-text);
   border-color: var(--accent-border);
-  background: rgba(24, 169, 121, 0.14);
+  background: rgba(250, 250, 250, 0.1);
 }
 
 .header-tools {
@@ -309,7 +309,7 @@ svg {
   height: 7px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--success);
+  background: var(--text-strong);
   animation: pulse-live 2.2s ease-in-out infinite;
 }
 
@@ -409,7 +409,7 @@ h1 {
 }
 
 h1 > span {
-  color: var(--primary-text);
+  color: var(--text-muted);
 }
 
 .hero-description {
@@ -496,8 +496,8 @@ h1 > span {
 }
 
 .lookup-bar:focus-within {
-  border-color: var(--primary-text);
-  box-shadow: 0 0 0 3px rgba(52, 199, 150, 0.14);
+  border-color: var(--border-strong);
+  box-shadow: 0 0 0 3px rgba(250, 250, 250, 0.08);
 }
 
 .lookup-bar > svg {
@@ -710,8 +710,8 @@ h1 > span {
 }
 
 .pill.green {
-  color: var(--success);
-  background: var(--success-soft);
+  color: var(--text-strong);
+  background: var(--accent-soft);
   border-color: var(--accent-border);
 }
 
@@ -2014,9 +2014,9 @@ main > footer a:hover {
   gap: 8px;
   max-width: min(460px, calc(100vw - 32px));
   padding: 12px 18px;
-  border: 1px solid var(--accent-border);
+  border: 1px solid var(--border-strong);
   border-radius: 10px;
-  background: #141918;
+  background: #18181b;
   color: var(--text-strong);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
   font-size: 13px;
