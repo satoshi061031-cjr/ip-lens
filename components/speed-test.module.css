@@ -1,8 +1,8 @@
 .section {
-  --speed-muted: var(--text-muted, #96a6bb);
-  --speed-border: 1px solid var(--border, #233041);
-  --speed-accent: var(--primary, #85b5ff);
-  color: #edf3fa;
+  --speed-muted: var(--text-muted);
+  --speed-border: 1px solid var(--border);
+  --speed-accent: var(--primary);
+  color: var(--text-strong);
   min-width: 0;
   scroll-margin-top: 84px;
   font-size: .875rem;
@@ -70,7 +70,7 @@
 
 .mode {
   display: flex;
-  background: var(--surface, #101823);
+  background: var(--surface);
   border-radius: 9px;
   padding: 2px;
 }
@@ -82,8 +82,8 @@
 }
 
 .mode button[aria-pressed="true"] {
-  background: #21344d;
-  color: #c8e0ff;
+  background: var(--secondary);
+  color: var(--primary-text);
 }
 
 .section .start,
@@ -91,23 +91,23 @@
   min-width: 126px;
   padding: 0 20px;
   border-radius: 8px;
-  color: #071320;
+  color: var(--primary-foreground);
   background: var(--speed-accent);
   font-weight: 600;
 }
 
 .section .start:hover:not(:disabled) {
-  background: #a7cbff;
+  background: var(--primary-hover);
   transform: translateY(-1px);
 }
 
 .section .stop {
   color: #ffb7b7;
-  background: #37212b;
+  background: #402521;
 }
 
 .section .stop:hover:not(:disabled) {
-  background: #4b2835;
+  background: #522f28;
 }
 
 .allowance {
@@ -157,7 +157,7 @@
 }
 
 .metricValue strong {
-  color: #f1f6fc;
+  color: var(--text-strong);
   max-width: 100%;
   font-size: clamp(1.8rem, 3.6vw, 2.75rem);
   font-weight: 500;
@@ -188,7 +188,7 @@
 
 .progressTrack {
   height: 4px;
-  background: var(--surface, #101823);
+  background: var(--surface);
   margin: 14px 0;
   border-radius: 4px;
   overflow: hidden;
@@ -209,7 +209,7 @@
 }
 
 .transfer b {
-  color: #d3dfea;
+  color: var(--foreground);
   font-weight: 400;
 }
 
@@ -282,11 +282,11 @@
 }
 
 .historyComplete {
-  color: var(--success, #64d6ad);
+  color: var(--success);
 }
 
 .historyPartial {
-  color: #ebbf87;
+  color: var(--warning);
 }
 
 .historyRates {
@@ -301,7 +301,7 @@
 
 .section :is(.historyExport, .restore, .mode button, .export):hover:not(:disabled),
 .section summary:hover {
-  color: #f1f6fc;
+  color: var(--text-strong);
 }
 
 @media (max-width: 780px) {

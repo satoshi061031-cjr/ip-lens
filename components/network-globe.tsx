@@ -45,16 +45,16 @@ function drawGlobe(ctx: CanvasRenderingContext2D, location: Location) {
   ctx.translate(SIZE / 2, SIZE / 2);
   ctx.rotate(-0.17);
   const atmosphere = ctx.createRadialGradient(0, 0, 0, 0, 0, SIZE / 2);
-  atmosphere.addColorStop(0, "#16325235");
-  atmosphere.addColorStop(0.78, "#2a65aa20");
-  atmosphere.addColorStop(R / (SIZE / 2), "#4a96ec30");
-  atmosphere.addColorStop(1, "#276ed200");
+  atmosphere.addColorStop(0, "#64615b19");
+  atmosphere.addColorStop(0.78, "#88847b12");
+  atmosphere.addColorStop(R / (SIZE / 2), "#b6b1a71f");
+  atmosphere.addColorStop(1, "#b6b1a700");
   ctx.fillStyle = atmosphere;
   ctx.fillRect(-SIZE / 2, -SIZE / 2, SIZE, SIZE);
   circle(0, 0, R);
   const rim = ctx.createLinearGradient(0, -R, 0, R);
-  rim.addColorStop(0, "#90d5ff99");
-  rim.addColorStop(1, "#71aeff21");
+  rim.addColorStop(0, "#f6f2e893");
+  rim.addColorStop(1, "#d8d4c722");
   ctx.strokeStyle = rim;
   ctx.lineWidth = 0.85;
   ctx.stroke();
@@ -75,7 +75,7 @@ function drawGlobe(ctx: CanvasRenderingContext2D, location: Location) {
   for (let a = -180; a < 180; a += 20) graticule(n => project(n / 2, a));
   for (let a = -80; a <= 80; a += 20) graticule(n => project(a, n));
   ctx.lineWidth = 0.65;
-  ctx.strokeStyle = "#83bfff2c";
+  ctx.strokeStyle = "#c5c3ba28";
   ctx.stroke();
 
   // Natural Earth 1:110m land, public domain. Each latitude row contains pairs
@@ -87,9 +87,9 @@ function drawGlobe(ctx: CanvasRenderingContext2D, location: Location) {
     [[-119 * side, -47], [-63 * side, 105], [138 * side, 45]]
       .map(([x, y]) => ({ x, y, distance: Infinity }));
   const ice = ctx.createLinearGradient(-55, -R, 60, R);
-  ice.addColorStop(0, "#c5ecff");
-  ice.addColorStop(0.55, "#80baff");
-  ice.addColorStop(1, "#4b83d0");
+  ice.addColorStop(0, "#fffdf6");
+  ice.addColorStop(0.55, "#cfcdc5");
+  ice.addColorStop(1, "#777570");
   ctx.fillStyle = ice;
   landRows.forEach((runs, row) => {
     const phi = 90 - (row + 0.5) * 180 / landRows.length;
@@ -118,8 +118,8 @@ function drawGlobe(ctx: CanvasRenderingContext2D, location: Location) {
     if (!point) continue;
     const { x, y } = point;
     const arc = ctx.createLinearGradient(origin.x, origin.y, x, y);
-    arc.addColorStop(0, "#acdeffcc");
-    arc.addColorStop(1, "#7cc3ff80");
+    arc.addColorStop(0, "#ffd1b5e3");
+    arc.addColorStop(1, "#f9ad8185");
     ctx.strokeStyle = arc;
     ctx.lineWidth = 1.1;
     ctx.beginPath();
@@ -131,31 +131,31 @@ function drawGlobe(ctx: CanvasRenderingContext2D, location: Location) {
     );
     ctx.stroke();
     circle(x, y, 5.5);
-    ctx.fillStyle = "#6bb1ff40";
+    ctx.fillStyle = "#ffb28b3b";
     ctx.fill();
     circle(x, y, 2.15);
-    ctx.fillStyle = "#d3f4ff";
+    ctx.fillStyle = "#ffe7d5";
     ctx.fill();
   }
   if (!located) {
     circle(origin.x, origin.y, 2.15);
-    ctx.fillStyle = "#d3f4ff";
+    ctx.fillStyle = "#ffe7d5";
     ctx.fill();
   } else {
     const { x, y } = origin;
     const glow = ctx.createRadialGradient(x, y, 2, x, y, 25);
-    glow.addColorStop(0, "#39d9ffe0");
-    glow.addColorStop(1, "#36b8ff00");
+    glow.addColorStop(0, "#ff8040e6");
+    glow.addColorStop(1, "#ff7a3900");
     circle(x, y, 25);
     ctx.fillStyle = glow;
     ctx.fill();
     circle(x, y, 10);
-    ctx.strokeStyle = "#74eaff";
+    ctx.strokeStyle = "#ffb181";
     ctx.stroke();
     circle(x, y, 5.4);
-    ctx.fillStyle = "#42dcff";
+    ctx.fillStyle = "#ff874a";
     ctx.fill();
-    ctx.strokeStyle = "#f2feff";
+    ctx.strokeStyle = "#fff6e9";
     ctx.lineWidth = 1.8;
     ctx.stroke();
   }
