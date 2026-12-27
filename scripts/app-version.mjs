@@ -9,9 +9,9 @@ const shared = [
   "app/api/ip/route.ts", "app/globals.css", "app/layout.tsx", "app/page.tsx",
   "components/ip-identity.tsx", "components/lens-modals.tsx", "components/network-globe.tsx",
   "components/site-header.tsx", "components/ui/button.tsx", "components/ui/dialog.tsx",
-  ...["ip-ownership", "network-risk", "service-diagnostics", "speed-test"]
+  ...["device-environment", "ip-ownership", "network-risk", "service-diagnostics", "speed-test"]
     .flatMap(name => ["components/" + name + ".tsx", "components/" + name + ".module.css"]),
-  "hooks/use-ip-lens.ts", "lib/ip-intelligence.js", "lib/land-runs.json", "lib/utils.ts",
+  "hooks/use-ip-lens.ts", "lib/device-environment.js", "lib/ip-intelligence.js", "lib/land-runs.json", "lib/utils.ts",
   "lib/network.js", "lib/network.d.ts", "lib/reputation.js", "lib/speed-test.js", "lib/speed-test.d.ts",
   "public/favicon.svg", "public/services/icons-credits.json",
   ...["antigravity", "bing", "claude", "github", "google-icon", "netflix", "openai", "reddit",
@@ -20,7 +20,7 @@ const shared = [
 ].sort();
 const extras = [
   "scripts/app-version.mjs", "docs/network-speed-test.md", ".stitch/DESIGN.md", ".stitch/SITE.md",
-  ...["ip-intelligence", "network", "proxycheck", "reputation", "speed-test"].map(name => "tests/" + name + ".test.mjs"),
+  ...["device-environment", "ip-intelligence", "network", "proxycheck", "reputation", "speed-test"].map(name => "tests/" + name + ".test.mjs"),
 ];
 const files = [...shared, ...extras];
 const manifest = "public/version.json";

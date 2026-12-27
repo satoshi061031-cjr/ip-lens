@@ -5,6 +5,7 @@ import { Building2, ChevronRight, Copy, Eye, EyeOff, House, MapPin, Network, Rot
 import { assessReputation, describeClaude } from "@/lib/reputation.js";
 import type { IPData, DiagnosticResult } from "@/hooks/use-ip-lens";
 import NetworkGlobe from "./network-globe";
+import DeviceEnvironment from "./device-environment";
 
 export interface IPIdentityProps {
   readonly ip: IPData | null;
@@ -85,6 +86,7 @@ export default function IPIdentity({ip, loading, customIP, busy, onCopy, onRefre
             {result && <small>{result.successful}/{result.total}{result.latency != null ? " · " + result.latency + " ms" : ""}</small>}
             <ChevronRight size={15}/>
           </button>}
+          {!customIP && <DeviceEnvironment ipZone={ip?.timezone} loading={loading} />}
           {!customIP && <p className="scope-note">分数越低，通用风险越低。登录与对话权限需另行确认。</p>}
         </>}
         <div className="identity-actions">

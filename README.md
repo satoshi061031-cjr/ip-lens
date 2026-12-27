@@ -11,6 +11,7 @@ IP ownership, network classification, approximate geolocation, and browser-based
 首页优先检测 Claude。浏览器匿名请求 claude.ai 的公开图标，显示响应次数及耗时中位数。点开「Claude 连接」可查看具体风险信号。IP Lens 独立提供检测，与 Anthropic 无关联。
 
 - ProxyCheck 的通用风险评分为 0–100，分数越低，通用风险越低。本站分别显示 VPN、代理、Tor、托管和可用的滥用记录。数据缺失、来源冲突与未检出分开显示。
+- 当前出口下，点击「设备环境」可查看浏览器报告的设备时区、首选语言、操作系统与浏览器版本。时差按同一时刻的 UTC 偏移计算，包含夏令时。时区缺失或无法识别时显示未知。部分浏览器会隐藏或简化版本。设备检测结果只在页面内存中使用，不额外上传，不计入评分、历史或导出报告。
 - 公开资源响应不能验证 Claude 登录、模型权限或账号风控。代理分流时，IP 查询与 Claude 可能走不同出口。地区要求参见 [Anthropic 支持地区政策](https://www.anthropic.com/legal/supported-regions)。
 - 构建前自动生成 `public/version.json`。对比它的 `revision` 即可核对两个发布版本的应用源码。更新共享文件后可执行 `node scripts/app-version.mjs`，随后用 `npm run version:check` 校验。
 

@@ -5,6 +5,7 @@ The app uses one dashboard with three views and accessible Radix dialogs.
 - app/page.tsx and components/site-header.tsx manage navigation and search.
 - hooks/use-ip-lens.ts owns browser probes, local history, cancellation, and export.
 - components/ip-identity.tsx and network-globe.tsx show the IP and Claude summary.
+- components/device-environment.tsx and lib/device-environment.js compare local and IP clocks in memory, only on the current exit. Keep device readings out of scores, exports, storage and network requests.
 - lib/reputation.js separates third-party IP signals from Claude HTTPS outcomes.
 - components/ip-ownership.tsx and network-risk.tsx present details with evidence.
 - components/service-diagnostics.tsx and speed-test.tsx show network measurements.
