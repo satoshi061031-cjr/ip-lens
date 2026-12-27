@@ -90,7 +90,7 @@ async function resolve(request: Request, suppliedIP?: string, suppliedKey?: stri
 
   const options = { apiKey, proxyKey, signal: request.signal, fetcher: fetch };
   const data = await lookupNetwork(address.ip, options);
-  if (!apiKey && ['ok', 'warning'].includes(data.proxyCheck.status)) {
+  if (!apiKey && data.fraud.status === 'ok' && ['ok', 'warning'].includes(data.proxyCheck.status)) {
     // Bound process-local storage; no keys or browser identity are retained.
     for (const [ip, entry] of anonymousCache) if (now - entry.createdAt >= CACHE_TTL) anonymousCache.delete(ip);
     if (anonymousCache.size >= 256) {

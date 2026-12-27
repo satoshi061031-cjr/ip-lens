@@ -1,9 +1,17 @@
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, ExternalLink } from "lucide-react";
+import { assessPurity, assessReputation } from "@/lib/reputation.js";
 import styles from "./network-risk.module.css";
 
 export type RiskData = {
+  ip?: string;
   riskScore?: number | null;
   proxyCheck?: { status: string };
+  fraud?: {
+    source: "FFraud" | "IPPure";
+    status: string;
+    score: number | null;
+    signals?: Record<string, boolean | null>;
+  };
   classificationSource?: string | null;
   signals?: Record<string, boolean | null>;
   signalSources?: Record<string, string>;
@@ -11,135 +19,68 @@ export type RiskData = {
   source?: string | null;
 };
 
-export interface NetworkRiskProps {
-  readonly data: RiskData | null;
-  readonly loading: boolean;
-}
-
-const fields = [
-  ["vpn", "VPN"],
-  ["proxy", "代理"],
-  ["datacenter", "机房托管"],
-  ["tor", "Tor"],
-] as const;
-
 const notices: Record<string, string> = {
-  rate_limited: "ProxyCheck 查询额度已达上限，暂时无法更新评分。",
-  timeout: "ProxyCheck 响应超时，请稍后重试。",
-  no_data: "ProxyCheck 暂无此 IP 的检测数据。",
-  unavailable: "ProxyCheck 暂时不可用，请稍后重试。",
+  rate_limited: "查询额度已用完", timeout: "查询超时", no_data: "缺少有效数据",
+  mismatch: "出口不一致，未采用评分", unavailable: "暂时无法查询",
 };
 
-export default function NetworkRisk({ data, loading }: NetworkRiskProps) {
+function Score({ name, source, score, level, status, loading, tone }: {
+  name: string; source: string; score: number | null; level: string;
+  status?: string; loading: boolean; tone: string;
+}) {
+  return <div className={styles.score}>
+    <h3>{name}<small>{source}</small></h3>
+    {loading ? <span className="skeleton-block" style={{ width: "100%", height: 36 }} /> : <>
+      <div className={styles.value}>
+        <strong className={tone}>{score ?? "—"}</strong>
+        <span>/ 100</span>
+        <span className={tone}>{score == null ? notices[status ?? ""] ?? "暂无评分" : level}</span>
+      </div>
+      {score != null && <meter aria-label={source + " " + name} min="0" max="100" value={score} className={tone} />}
+    </>}
+  </div>;
+}
+
+export default function NetworkRisk({ data, loading }: { data: RiskData | null; loading: boolean }) {
   const current = loading ? null : data;
-  const score = current?.riskScore;
-  const status = current?.proxyCheck?.status ?? "unavailable";
-  const level =
-    score == null
-      ? ""
-      : score <= 25
-        ? "低"
-        : score <= 50
-          ? "中等"
-          : score <= 75
-            ? "较高"
-            : "高";
-  const tone =
-    score == null
-      ? ""
-      : score <= 25
-        ? styles.clear
-        : score <= 50
-          ? styles.caution
-          : styles.alert;
-
+  const risk = assessReputation(current);
+  const purity = assessPurity(current);
+  const fallback = current?.fraud?.source === "IPPure";
+  const score = purity.fraud;
+  const level = fallback ? "仅供参考" : purity.level + "风险";
+  const fraudTone = score == null || fallback ? "" : score <= 30 ? styles.clear : score <= 60 ? styles.caution : styles.alert;
+  const tone = risk.score == null ? "" : risk.score <= 25 ? styles.clear : risk.score <= 50 ? styles.caution : styles.alert;
+  const ip = current?.ip;
   return (
-    <section className={styles.panel} aria-label="网络风险检测" aria-busy={loading}>
+    <section className={styles.panel} aria-label="IP 纯净度与欺诈评分" aria-busy={loading}>
       <div className={styles.row} aria-live="polite">
-        <div className={styles.score}>
-          <h2>
-            <ShieldCheck size={16} aria-hidden="true" />
-            风险评分
-          </h2>
-          {loading ? (
-            <div className={styles.value}>
-              <span
-                className="skeleton-block"
-                style={{ width: "100%", height: "34px" }}
-              />
-            </div>
-          ) : (
-            <>
-              <div className={styles.value}>
-                <strong className={tone}>{score ?? "—"}</strong>
-                <span>/ 100</span>
-                <span className={tone}>{level ? `${level}风险` : "暂无评分"}</span>
-              </div>
-              {score != null && (
-                <meter
-                  aria-label="ProxyCheck 风险评分"
-                  min="0"
-                  max="100"
-                  value={score}
-                  className={tone}
-                />
-              )}
-            </>
-          )}
+        <div className={styles.verdict}>
+          <h2><ShieldCheck size={17} aria-hidden="true" />IP 纯净度</h2>
+          <strong className={purity.tone}>{loading ? "检测中…" : purity.summary}</strong>
+          {!loading && <small>已检查 {purity.checks.length - purity.missing} / {purity.checks.length} 项 · {purity.missing} 项未知</small>}
         </div>
-
-        <dl className={styles.flags}>
-          {fields.map(([key, label]) => {
-            const flag = current?.signals?.[key];
-            const source = current?.signalSources?.[key] || current?.source;
-            return (
-              <div key={key}>
-                <dt>{label}</dt>
-                <dd
-                  className={
-                    flag == null ? "" : flag ? styles.caution : styles.clear
-                  }
-                >
-                  {loading ? (
-                    <span
-                      className="skeleton-block"
-                      style={{ width: "64px", height: "22px" }}
-                    />
-                  ) : flag == null ? (
-                    "待确认"
-                  ) : flag ? (
-                    "已标记"
-                  ) : (
-                    "未检出"
-                  )}
-                </dd>
-                {!loading && flag != null && source && source !== "ProxyCheck" && (
-                  <small>{source}</small>
-                )}
-              </div>
-            );
-          })}
-        </dl>
+        <Score name="欺诈评分" source={current?.fraud?.source ?? "FFraud"} score={score} level={level}
+          status={current?.fraud?.status} loading={loading} tone={fraudTone} />
+        <Score name="通用风险" source="ProxyCheck" score={risk.score} level={risk.level}
+          status={current?.proxyCheck?.status} loading={loading} tone={tone} />
       </div>
-
+      <dl className={styles.flags}>
+        {purity.checks.map(item => <div key={item.key}>
+          <dt>{item.label}</dt>
+          <dd className={item.conflict || item.hit ? styles.caution : item.observations.length ? styles.clear : ""}>
+            {loading ? "检测中…" : item.status}
+          </dd>
+          <small>{item.observations.map(([name, hit]) => name + (item.conflict ? (hit ? " 是" : " 否") : "")).join(" · ")}</small>
+        </div>)}
+      </dl>
+      {!loading && purity.conflict && <p className={styles.conflict}>
+        数据源判断不一致，请逐项核对。{current?.conflicts?.length ? "ProxyCheck 与归属来源的分歧涉及" + current.conflicts.join("、") + "。" : ""}
+      </p>}
       <div className={styles.note}>
-        <a href="https://proxycheck.io/api/" target="_blank" rel="noreferrer">
-          ProxyCheck
-        </a>
-        <span>
-          {loading
-            ? "正在查询网络类型和风险标记…"
-            : notices[status] ||
-              "分数越高，风险越高。未检出表示数据库当前未标记。"}
-        </span>
+        <span>两项分数越低风险越低。机房标记只说明网络用途，未检出也不能保证账号可用。
+          {fallback && score != null && " FFraud 暂不可用，改用与当前 IP 匹配的 IPPure 评分。"}</span>
+        {ip && <a href={"https://scamalytics.com/ip/" + ip} target="_blank" rel="noreferrer">在 Scamalytics 复核 <ExternalLink size={13}/></a>}
       </div>
-
-      {!!current?.conflicts?.length && (
-        <p className={styles.conflict}>
-          各数据源对{current.conflicts.join("、")}的判断不同，此处采用 ProxyCheck
-          的结果。
-        </p>
-      )}
     </section>
   );
 }

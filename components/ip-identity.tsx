@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Building2, ChevronRight, Copy, Eye, EyeOff, House, MapPin, Network, RotateCw, Server, ShieldCheck } from "lucide-react";
-import { assessReputation, describeClaude } from "@/lib/reputation.js";
+import { assessReputation, assessPurity, describeClaude } from "@/lib/reputation.js";
 import type { IPData, DiagnosticResult } from "@/hooks/use-ip-lens";
 import NetworkGlobe from "./network-globe";
 import DeviceEnvironment from "./device-environment";
@@ -41,6 +41,7 @@ export default function IPIdentity({ip, loading, customIP, busy, onCopy, onRefre
     .filter((part, index, all) => part && all.indexOf(part) === index).join(" · ");
   const asn = ip?.asn ? "AS" + String(ip.asn).replace(/^AS/i,"") : null;
   const risk = assessReputation(ip);
+  const purity = assessPurity(ip);
   const connection = describeClaude(result, running);
   const TypeIcon = ip?.type === "residential" ? House : ip?.type === "datacenter" ? Server : Network;
   const address = ip?.ip;
@@ -76,8 +77,9 @@ export default function IPIdentity({ip, loading, customIP, busy, onCopy, onRefre
           <div className="signals">
             {loading ? <span className="skeleton-block"/> : <>
               <span><TypeIcon size={16}/>{ip?.typeLabel || "类型待确认"}</span>
-              <span className={risk.tone}><ShieldCheck size={16}/>{risk.summary}</span>
-              <span>ProxyCheck <b>{risk.score ?? "—"}</b><small>/ 100</small></span>
+              <span className={purity.tone}><ShieldCheck size={16}/>{purity.summary}</span>
+              <span>欺诈评分 <b>{purity.fraud ?? "—"}</b><small>/ 100</small></span>
+              <span>通用风险 <b>{risk.score ?? "—"}</b><small>/ 100</small></span>
             </>}
           </div>
           {!customIP && <button type="button" className="claude-check" onClick={onClaude}>
@@ -87,10 +89,10 @@ export default function IPIdentity({ip, loading, customIP, busy, onCopy, onRefre
             <ChevronRight size={15}/>
           </button>}
           {!customIP && <DeviceEnvironment ipZone={ip?.timezone} loading={loading} />}
-          {!customIP && <p className="scope-note">分数越低，通用风险越低。登录与对话权限需另行确认。</p>}
+          {!loading && <p className="scope-note">{purity.fraud == null ? "欺诈评分暂不可用" : "欺诈评分来自 " + ip?.fraud?.source}，通用风险来自 ProxyCheck。分数不代表账号可用性。</p>}
         </>}
         <div className="identity-actions">
-          {!compact && <button type="button" className="details-link" onClick={onDetails}>查看 IP 详情<ChevronRight size={15}/></button>}
+          {!compact && <button type="button" className="details-link" onClick={onDetails}>查看纯净度与 IP 详情<ChevronRight size={15}/></button>}
           {!customIP && <button type="button" className="refresh" onClick={onRefresh} disabled={loading || busy}><RotateCw size={14}/>刷新 IP</button>}
         </div>
       </div>

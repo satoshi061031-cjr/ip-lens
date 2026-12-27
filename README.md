@@ -135,3 +135,9 @@ wrangler.jsonc           自行部署配置
 ## Network speed test
 
 Download/upload throughput, HTTPS latency, jitter, manual start/stop, bounded data budgets and local history: [method and privacy](docs/network-speed-test.md).
+
+## IP 纯净度与欺诈评分
+
+当前出口和自定义公网地址都会在服务端并行查询 [FFraud](https://ffraud.com/docs/ip-intelligence)。只向其提供待查 IP，不提供用户密钥或设备数据。保留独立的 ProxyCheck 通用风险分。FFraud 欺诈分范围为 0–100，分界为 10、30、60、85。当前出口缺少有效欺诈分时，浏览器会直接查询 [IPPure](https://ippure.com/MyIP-Info-API)，只有返回地址一致才显示其分数。自定义地址不使用浏览器出口补分。Scamalytics 只在点击复核链接后打开。
+
+点击「查看纯净度与 IP 详情」可核对 8 项证据，包括近 30 天滥用、设备失陷和机房属性。摘要优先提示滥用、失陷、高风险分与来源分歧。未获取到的数据保持未知。评分不表示平台账号封禁概率。JSON 中的 fraud 对象包含来源、状态、分数及可用标记。

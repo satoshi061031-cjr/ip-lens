@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { SERVICES, runDiagnostics, validateIP } from "@/lib/network.js";
+import { matchedExitScore } from "@/lib/reputation.js";
 import type { IPOwnershipData } from "@/components/ip-ownership";
 import type { RiskData } from "@/components/network-risk";
 
@@ -144,7 +145,12 @@ async function fetchIPData(
     signal,
   });
   const data = (await response.json()) as IPData & { error?: string };
-  if (!response.ok) {
+  // A local Worker may be unable to reach every provider. A verified browser
+  // address can still use the independent, address-matched exit lookup.
+  if (!response.ok && response.status === 503 && !target && requested) {
+    data.ip = requested;
+    data.source = "ipify（仅公网地址）";
+  } else if (!response.ok) {
     return {
       ok: false,
       message: data.error || "IP 查询暂时不可用",
@@ -152,6 +158,24 @@ async function fetchIPData(
   }
   signal.throwIfAborted();
   if (!target && !requested && validateIP(data.ip)) onAddress(data.ip);
+  if (!target && data.fraud?.score == null) {
+    try {
+      const response = await fetch("https://my.ippure.com/v1/info", {
+        cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer",
+        signal: AbortSignal.any([signal, AbortSignal.timeout(3500)]),
+      });
+      if (response.ok) {
+        const fallback = matchedExitScore(await response.json(), data.ip);
+        if (fallback) data.fraud = { ...fallback, source: "IPPure" };
+      }
+    } catch {
+      signal.throwIfAborted();
+    }
+  }
+  if (!response.ok && data.fraud?.score == null) {
+    return { ok: false, message: data.error || "IP 查询暂时不可用" };
+  }
+  delete data.error;
   return {
     ok: true,
     data: {

@@ -86,3 +86,40 @@ test('only ProxyCheck receives its own key and raw provider data is not exported
   assert.doesNotMatch(JSON.stringify(calls.filter(call => call !== check)), /proxy-secret/);
   assert.doesNotMatch(JSON.stringify(result), /secret|private-detail/);
 });
+
+test('FFraud score and signal provenance remain independent of ProxyCheck', async () => {
+  const base = simulate({ detections: { risk: 33, hosting: true, scraper: false, compromised: true } });
+  const result = await lookupNetwork(ip, { fetcher: async (url, init) => {
+    if (!url.includes('ffraud')) return base(url);
+    assert.equal(url, 'https://api.ffraud.com/public/ip/' + ip);
+    assert.equal(init.redirect, 'manual');
+    return Response.json({ip, success:true, fraud_score:0, is_abuser:false, recent_abuse:true, hosting:false, extra:'not-public'});
+  }});
+  assert.equal(result.riskScore, 33);
+  assert.equal(result.fraud.score, 0);
+  assert.equal(result.fraud.signals.recentAbuse, true);
+  assert.equal(result.fraud.signals.tor, null);
+  assert.equal(result.signals.compromised, true);
+  assert.equal(result.signalSources.scraper, 'ProxyCheck');
+  assert.doesNotMatch(JSON.stringify(result), /not-public/);
+});
+
+test('malformed, unrelated and unavailable fraud results do not suppress a valid risk score', async () => {
+  const base = simulate({detections:{risk:23}});
+  for (const [payload, code, status] of [
+    [{ip:'1.1.1.1',fraud_score:0},200,'no_data'], [{ip},429,'rate_limited'], [{},503,'unavailable'],
+    ...[null, '0', false, -1, 101, 0.5].map(fraud_score => [{ip,fraud_score},200,'no_data'])
+  ]) {
+    const result = await lookupNetwork(ip, { fetcher: async url => url.includes('ffraud') ? Response.json(payload, {status:code}) : base(url) });
+    assert.equal(result.fraud.score, null);
+    assert.equal(result.fraud.status, status);
+    assert.equal(result.riskScore, 23);
+  }
+});
+
+test('fraud data alone supports a canonical public IPv6 address', async () => {
+  const result = await lookupNetwork('2606:4700:4700::1111', { fetcher: async url => url.includes('ffraud')
+    ? Response.json({ip:'2606:4700:4700:0:0:0:0:1111',fraud_score:100}) : Response.json({}, {status:503}) });
+  assert.equal(result.fraud.score, 100);
+  assert.equal(result.riskScore, null);
+});

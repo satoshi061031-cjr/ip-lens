@@ -8,25 +8,26 @@
 
 .row {
   display: grid;
-  grid-template-columns: minmax(200px, 1.3fr) 3.7fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
   padding: 22px 24px;
   gap: 24px;
 }
 
-.score h2,
+.verdict h2,
+.score h3,
 .flags dt {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 1.4;
   color: var(--text-muted);
   margin: 0;
 }
 
-.score svg,
+.verdict svg,
 .note a {
   color: var(--primary-text);
 }
@@ -36,7 +37,7 @@
   align-items: baseline;
   gap: 6px;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 14px;
   margin-top: 8px;
 }
 
@@ -51,7 +52,7 @@
 
 .value span:last-child {
   margin-left: auto;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
 }
 
@@ -83,13 +84,21 @@
 .flags {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 18px 24px;
+  border-top: 1px solid var(--line-soft);
+  row-gap: 18px;
   margin: 0;
 }
 
-.flags > div {
-  border-left: 1px solid var(--line-soft);
-  padding-left: clamp(16px, 2.5vw, 32px);
-}
+.flags > div { min-width: 0; padding-right: 10px; overflow-wrap: anywhere; }
+.verdict strong { display:block; margin:6px 0 2px; font-size:19px; font-weight:550; }
+.verdict small, .score small { color:var(--text-muted); font-size:12px; }
+.score h3, .note { justify-content: space-between; }
+.score h3, .verdict h2 { color:var(--text-strong); }
+.score .value span:last-child { text-align:right; }
+.score { min-width:0; }
+.note a { display:inline-flex; align-items:center; gap:6px; min-height:44px; }
+
 
 .flags dd {
   margin: 8px 0 0;
@@ -132,7 +141,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 24px;
+  padding: 6px 24px;
   background: var(--surface-soft);
   border-top: 1px solid var(--line-soft);
 }
@@ -160,13 +169,10 @@
   .flags {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     border-top: 1px solid var(--line-soft);
-    padding-top: 16px;
+    padding: 16px 18px;
     gap: 16px;
   }
-  .flags > div {
-    padding-left: 0;
-    border-left: 0;
-  }
+  .flags > div { padding-right: 0; }
   .note,
   .conflict {
     flex-wrap: wrap;
