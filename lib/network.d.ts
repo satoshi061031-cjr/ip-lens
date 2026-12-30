@@ -1,8 +1,9 @@
-export type ServiceCategory = 'ai' | 'video' | 'dev' | 'social' | 'search';
+export type ServiceCategory = 'ai' | 'video' | 'dev' | 'social' | 'search' | 'mainland';
 
 export interface Service {
   readonly id: string;
   readonly name: string;
+  readonly english?: string;
   readonly domain: string;
   readonly url: string;
   readonly probeUrl: string;
@@ -15,6 +16,7 @@ export interface Service {
 export interface DiagnosticSample {
   status: 'responded' | 'timeout' | 'error';
   latency: number | null;
+  landing?: 'visitor' | 'public' | 'hidden';
   responseType: ResponseType | null;
   httpStatus: number | null;
   error: string | null;

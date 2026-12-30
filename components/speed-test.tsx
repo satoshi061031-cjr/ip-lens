@@ -1,5 +1,7 @@
 "use client";
 
+import { useLanguage } from "./language";
+
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import {
@@ -235,8 +237,8 @@ function elapsedLabel(ms: number) {
     .padStart(2, "0")}`;
 }
 
-function dateLabel(date: string) {
-  return new Date(date).toLocaleString("zh-CN", {
+function formatDate(date: string, locale: string) {
+  return new Date(date).toLocaleString(locale, {
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
@@ -275,6 +277,8 @@ export default function SpeedTest({
   onRunningChange,
   sourceIP,
 }: SpeedTestProps) {
+  const {tr,en,locale} = useLanguage();
+  const dateLabel = (date: string) => formatDate(date, locale);
   const [mode, setMode] = useState<SpeedMode>("quick");
   const [state, setState] = useState<RunState>("idle");
   const [progress, setProgress] = useState<SpeedProgress | null>(null);
@@ -433,7 +437,7 @@ export default function SpeedTest({
       aria-busy={running}
     >
       <div className={styles.heading}>
-        <h2 id="speed-test-heading">网络测速</h2>
+        <h2 id="speed-test-heading">{tr("网络测速")}</h2>
         {currentReport && (
           <button
             type="button"
@@ -441,13 +445,13 @@ export default function SpeedTest({
             onClick={() => exportReport(currentReport)}
           >
             <ArrowDownToLine size={16} aria-hidden="true" />
-            导出测速报告
+            {tr("导出测速报告")}
           </button>
         )}
       </div>
 
       <div className={styles.toolbar}>
-        <div className={styles.mode} role="group" aria-label="测速模式">
+        <div className={styles.mode} role="group" aria-label={tr("测速模式")}>
           {(["quick", "standard"] as const).map((item) => (
             <button
               key={item}
@@ -456,18 +460,19 @@ export default function SpeedTest({
               disabled={running || disabled}
               onClick={() => setMode(item)}
             >
-              {item === "quick" ? "快速" : "标准"}
+              {item === "quick" ? tr("快速") : tr("标准")}
             </button>
           ))}
         </div>
         <p id="speed-budget" className={styles.allowance}>
-          Cloudflare · 最长 {Math.round(budget.maxDurationMs / 1000)} 秒 · 最多 {budgetMiB} MiB
-          <span>（另计协议开销）</span>
+          {en ? `Cloudflare · Up to ${Math.round(budget.maxDurationMs / 1000)} s · ${budgetMiB} MiB max`
+            : `Cloudflare · 最长 ${Math.round(budget.maxDurationMs / 1000)} 秒 · 最多 ${budgetMiB} MiB`}
+          <span>{tr("（另计协议开销）")}</span>
         </p>
         {running ? (
           <button type="button" className={styles.stop} disabled={stopping} onClick={stop}>
             <Square size={14} aria-hidden="true" />
-            {stopping ? "正在停止" : "停止测速"}
+            {stopping ? tr("正在停止") : tr("停止测速")}
           </button>
         ) : (
           <button
@@ -478,32 +483,32 @@ export default function SpeedTest({
             onClick={start}
           >
             <Play size={14} aria-hidden="true" />
-            {state === "idle" ? "开始测速" : "重新测速"}
+            {state === "idle" ? tr("开始测速") : tr("重新测速")}
           </button>
         )}
       </div>
 
       <div className={styles.metrics}>
         <Metric
-          label="下载速度"
+          label={tr("下载速度")}
           value={values?.downloadMbps}
           unit="Mbps"
           icon={<ArrowDown size={17} aria-hidden="true" />}
         />
         <Metric
-          label="上传速度"
+          label={tr("上传速度")}
           value={values?.uploadMbps}
           unit="Mbps"
           icon={<ArrowUp size={17} aria-hidden="true" />}
         />
         <Metric
-          label="HTTPS 延迟"
+          label={tr("HTTPS 延迟")}
           value={values?.latencyMs}
           unit="ms"
           icon={<Activity size={17} aria-hidden="true" />}
         />
         <Metric
-          label="抖动"
+          label={tr("抖动")}
           value={values?.jitterMs}
           unit="ms"
           icon={<Waves size={17} aria-hidden="true" />}
@@ -514,10 +519,10 @@ export default function SpeedTest({
         <div className={styles.progressArea}>
           <div className={styles.phase}>
             <span role="status">
-              {restored && currentReport && `历史记录 · ${dateLabel(currentReport.result.finishedAt)} · `}
+              {restored && currentReport && tr("历史记录") + " · " + dateLabel(currentReport.result.finishedAt) + " · "}
               {running
-                ? phaseNames[phase]
-                : `${visibleMode === "quick" ? "快速" : "标准"}模式 · ${stateNames[state]}`}
+                ? tr(phaseNames[phase])
+                : tr(visibleMode === "quick" ? "快速模式" : "标准模式") + " · " + tr(stateNames[state])}
             </span>
             <span className={styles.elapsed}>
               {running && `${Math.round(percent)}% · `}
@@ -528,7 +533,7 @@ export default function SpeedTest({
             <div
               className={styles.progressTrack}
               role="progressbar"
-              aria-label="测速进度"
+              aria-label={tr("测速进度")}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(percent)}
@@ -538,9 +543,9 @@ export default function SpeedTest({
           )}
           {values && (
             <div className={styles.transfer}>
-              <span>已下载 <b>{byteLabel(values.downloadBytes)}</b></span>
-              <span>已上传 <b>{byteLabel(values.uploadBytes)}</b></span>
-              {visibleIP && <span>起始出口 <b>{visibleIP}</b></span>}
+              <span>{tr("已下载")} <b>{byteLabel(values.downloadBytes)}</b></span>
+              <span>{tr("已上传")} <b>{byteLabel(values.uploadBytes)}</b></span>
+              {visibleIP && <span>{tr("起始出口")} <b>{visibleIP}</b></span>}
             </div>
           )}
         </div>
@@ -549,13 +554,13 @@ export default function SpeedTest({
       {disabled && !running && (
         <p className={styles.message} role="status">
           <Info size={16} aria-hidden="true" />
-          请使用当前出口 IP，并等待其他检测结束后再测速。
+          {tr("请使用当前出口 IP，并等待其他检测结束后再测速。")}
         </p>
       )}
       {(error || Boolean(currentReport?.result.errors.length)) && (
         <p className={styles.message} role="alert">
           <Info size={16} aria-hidden="true" />
-          {currentReport?.result.errors.join("。") || error}
+          {currentReport?.result.errors.map(tr).join(en ? ". " : "。") || tr(error)}
         </p>
       )}
 
@@ -563,8 +568,8 @@ export default function SpeedTest({
         <details className={styles.history}>
           <summary>
             <History size={16} aria-hidden="true" />
-            最近测速记录
-            <small>本机 {reports.length} 条</small>
+            {tr("最近测速记录")}
+            <small>{en ? reports.length + " on device" : `本机 ${reports.length} 条`}</small>
             <ChevronDown size={16} aria-hidden="true" />
           </summary>
           <div className={styles.historyList}>
@@ -575,7 +580,7 @@ export default function SpeedTest({
                   className={styles.restore}
                   disabled={running || disabled}
                   onClick={() => restore(report)}
-                  aria-label={`查看 ${dateLabel(report.result.finishedAt)} 的测速记录`}
+                  aria-label={en ? "View test " + dateLabel(report.result.finishedAt) : `查看 ${dateLabel(report.result.finishedAt)} 的测速记录`}
                 >
                   <time dateTime={report.result.finishedAt}>
                     {dateLabel(report.result.finishedAt)}
@@ -588,21 +593,21 @@ export default function SpeedTest({
                     }
                   >
                     {report.status === "complete"
-                      ? "完成"
+                      ? tr("完成")
                       : report.status === "stopped"
-                        ? "已停止"
-                        : "部分结果"}
+                        ? tr("已停止")
+                        : tr("部分结果")}
                   </span>
                   <span className={styles.historyRates}>
-                    下载 {numberLabel(report.result.downloadMbps)}
-                    {" · "}上传 {numberLabel(report.result.uploadMbps)} Mbps
+                    {tr("下载")} {numberLabel(report.result.downloadMbps)}
+                    {" · "}{tr("上传")} {numberLabel(report.result.uploadMbps)} Mbps
                   </span>
                 </button>
                 <button
                   type="button"
                   className={styles.historyExport}
                   onClick={() => exportReport(report)}
-                  aria-label={`导出 ${dateLabel(report.result.finishedAt)} 的测速报告`}
+                  aria-label={en ? "Export test " + dateLabel(report.result.finishedAt) : `导出 ${dateLabel(report.result.finishedAt)} 的测速报告`}
                 >
                   <ArrowDownToLine size={15} aria-hidden="true" />
                 </button>
@@ -614,20 +619,17 @@ export default function SpeedTest({
       <details className={styles.method}>
         <summary>
           <Info size={16} aria-hidden="true" />
-          测速方法与隐私
+          {tr("测速方法与隐私")}
           <ChevronDown size={16} aria-hidden="true" />
         </summary>
         <p>
-          浏览器向 Cloudflare 发送 HTTPS 请求。代理、VPN 和网络负载会影响结果。
-          查询其他 IP 不会改变测速出口。
+          {tr("浏览器向 Cloudflare 发送 HTTPS 请求。代理、VPN 和网络负载会影响结果。 查询其他 IP 不会改变测速出口。")}
         </p>
         <p>
-          速率只计入完整下载和服务器确认的上传，8 Mbps 等于 1 MB/s。
-          延迟取成功请求耗时的中位数，抖动取相邻样本耗时差的绝对值均值。未测得的项目显示「—」。
+          {tr("速率只计入完整下载和服务器确认的上传，8 Mbps 等于 1 MB/s。 延迟取成功请求耗时的中位数，抖动取相邻样本耗时差的绝对值均值。未测得的项目显示「—」。")}
         </p>
         <p>
-          Cloudflare 可见请求的 IP 和连接信息。本站不会向其上报测速结果。
-          最近 5 条记录仅保存在当前浏览器，导出文件含起始出口 IP。
+          {tr("Cloudflare 可见请求的 IP 和连接信息。本站不会向其上报测速结果。 最近 5 条记录仅保存在当前浏览器，导出文件含起始出口 IP。")}
         </p>
       </details>
     </section>

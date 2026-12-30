@@ -260,3 +260,20 @@
     transform: none !important;
   }
 }
+
+.regions {display:inline-flex;gap:4px;padding:4px;margin-top:16px;border-radius:10px;background:var(--surface);max-width:100%}
+.regions button {display:flex;gap:10px;align-items:center;justify-content:center;min-height:38px;font-size:.9rem;color:var(--muted);border-radius:7px;padding:4px 16px;white-space:nowrap}
+.regions button span {font: .8125rem var(--font-code);font-variant-numeric:tabular-nums;color:var(--muted)}
+.regions button[aria-pressed=true] {background:var(--surface-hover);color:var(--text-strong);box-shadow:0 1px 3px #0002}
+.regions button[aria-pressed=true] span,.symbol {color:var(--primary-text)}
+.symbol {flex-shrink:0}
+.regionHint {flex:1;min-width:0;font-size:.875rem;line-height:1.65;color:var(--muted);padding:10px 0}
+@media(max-width:640px) {
+  .regions {display:flex}
+  .regions button {flex:auto;padding:4px 8px;gap:7px;font-size:.875rem}
+  .toolbar[data-search=true] .regionHint {flex-basis:100%}
+}
+@media(max-width:370px) {
+  .regions button {padding-inline:4px;gap:5px}
+  .regions button span {font-size:.75rem}
+}

@@ -1,10 +1,14 @@
 # IP Lens · 网络洞察
 
-一个开源的中文 IP 诊断面板：查看公网 IP、运营商、ASN、近似地区和家宽 / 机房线索，并直接从访问者浏览器测量主流服务的连通性与 HTTPS 响应时间。
+中英文 IP 诊断工具，支持网页、iPhone、Mac 和桌面小组件。查看公网 IP、运营商、ASN、近似地区和家宽 / 机房线索，用当前设备测量主流服务的连通性与 HTTPS 响应时间。
 
-IP ownership, network classification, approximate geolocation, and browser-based service diagnostics. Built with React, Vinext and Cloudflare Workers. Licensed under MIT.
+IP Lens checks IP ownership, network type, approximate location and HTTPS response times. The bilingual web app uses React, Vinext and Cloudflare Workers. The [iPhone, Mac and WidgetKit targets](apple/README.md) use SwiftUI. Licensed under MIT.
 
 **[在线体验](https://ip-lens-jr-1113.ipbgp-llc-6836.chatgpt.site)** · [检测方法](#检测结果的含义) · [贡献指南](CONTRIBUTING.md) · [MIT 许可证](LICENSE)
+
+## iPhone、Mac 和小组件
+
+用 Xcode 打开 [apple/IPLens.xcodeproj](apple/IPLens.xcodeproj)，选择 `IPLens` 或 `IPLensMac`。最低系统版本为 iOS 17 和 macOS 14。两端均附带 WidgetKit 扩展。参见 [Apple 端运行、签名和离线测试说明](apple/README.md)。仅部署网页无需安装 Xcode。
 
 ## Claude 连接与 IP 纯净度
 
@@ -21,7 +25,9 @@ IP ownership, network classification, approximate geolocation, and browser-based
 - 区分 ISP、ASN 运营组织、ASN 注册国家、地址段分配持有者与 CIDR 网段。
 - 展示国家、省州、城市、邮编、洲、时区及近似经纬度；地图按需打开。
 - 自动显示家庭宽带、商业宽带、机房或无线网络类型，以及 VPN、代理、Tor 和风险评分。
-- 识别当前公网 IP 后，自动免登录测量 Google、YouTube、ChatGPT、Claude、Antigravity、GitHub、Netflix、Spotify、X、Reddit、Wikipedia、Bing、TikTok 共 13 个服务。
+- 识别当前公网 IP 后自动测量 21 个平台，无需登录。国际平台包括 Google、YouTube、ChatGPT、Claude、Antigravity、GitHub、Netflix、Spotify、X、Reddit、Wikipedia、Bing 和 TikTok。中国大陆平台包括微信、QQ、微博、小红书、抖音、哔哩哔哩、知乎和快手。
+- 在 IP 详情中按需查询登记地、rDNS 与历史端口记录，或在本机比较另一台设备的公网地址。
+- 顶栏可选跟随系统、简体中文或 English。偏好仅保存在本机，切换语言保留当前结果。
 - 支持多次采样、并发、取消、服务筛选、手动可用性记录、浏览器历史及 JSON 导出。
 - 响应式界面，无需数据库或用户账户即可自行部署。
 
@@ -80,11 +86,21 @@ IP 地区是数据库对地址段的近似定位，可能是运营商节点或�
 
 主来源与补充来源的共同地区层级冲突时，不混合其地理字段；ASN 不一致时不拼接运营商信息。明确 ISP 只会在非空 ASN 匹配时替换 ASN 推断值。`fieldSources` 记录逐字段来源，`locationSource`、`operatorSource` 汇总来源。
 
+### 出口诊断
+
+点击「查询当前出口」后，网页向同源 `POST /api/ip` 提交 `{"action":"inspect-exit","ip":"页面当前地址"}`。服务端只在该地址与 Cloudflare 边缘确认的出口一致时查询下列来源。没有可信出口头、使用本地开发服务器或代理分流造成地址不一致时，接口返回 409，跳过第三方查询。自行部署时应确保入口覆盖并验证 `CF-Connecting-IP`。
+
+- [RIPEstat](https://stat.ripe.net/docs/data-api/api-endpoints/rir) 提供地址分配登记地。与 IP 定位国家或地区一致仅是一条线索，不能证明 IP 原生性。
+- [Google Public DNS](https://developers.google.com/speed/public-dns/docs/doh/json) 通过 IPv4 或 IPv6 的反向域名查询 PTR 记录。
+- [Shodan InternetDB](https://internetdb.shodan.io/) 提供曾观测到的公网端口记录。应用不主动扫描端口，记录缺失也不能推断当前端口均已关闭。部署前请查看该服务的使用条件。
+
+共享提示参考代理、VPN、Tor 标记。另一台设备同时测得的 IP 只在本机比对，不发往服务器。结果无法确定共享人数或证明出口独享。
+
 ### 连通性、延迟与接受情况
 
 探测由**访问者浏览器直接发出**，反映当前浏览器的出口与网络路径。查询任意其他 IP 只能查询其属性，无法借此测量该远程 IP 访问网站的能力。
 
-延迟是成功 HTTPS 资源响应的采样中位数，受 DNS、TCP、TLS、缓存、连接复用、代理分流和浏览器策略影响，**不是 ICMP Ping**。失败与超时不会填成 0 ms 或模拟数据。
+延迟取收到 HTTPS 响应的样本中位数，受 DNS、TCP、TLS、重定向、缓存、连接复用、代理分流和浏览器策略影响。点开平台可看每次耗时。请求跳到访客页或登录页时也能计时，只有浏览器允许读取最终网址时才能标识页面类型。失败与超时不会填成 0 ms 或模拟数据。
 
 `no-cors` 跨域响应通常无法读取 HTTP 状态和页面内容。“资源可达”不证明登录、地区、风控、AI 服务或流媒体解锁。失败也不证明 IP 被封禁。页面提供打开官网及手动记录入口；记录只代表使用者当时的实际观察。
 
@@ -114,7 +130,9 @@ IP 地区是数据库对地址段的近似定位，可能是运营商节点或�
 app/                     中文界面与 /api/ip
 components/              运营商、地区详情组件
 lib/ip-intelligence.js   公网地址校验、归属归一化与来源合并
-lib/network.js           13 个服务的浏览器测量逻辑
+lib/network.js           21 个服务的浏览器测量逻辑
+lib/exit-checks.js       当前出口的登记、反向解析与端口记录查询
+apple/                   iOS、macOS、WidgetKit 工程和测试
 tests/                   不依赖在线服务的核心测试
 worker/                  Cloudflare Worker 入口
 wrangler.jsonc           自行部署配置

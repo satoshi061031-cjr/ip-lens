@@ -20,6 +20,7 @@ export type IPData = IPOwnershipData &
 export type ProbeSample = {
   status: string;
   latency: number | null;
+  landing?: 'visitor' | 'public' | 'hidden';
   responseType: string | null;
   httpStatus: number | null;
   error: string | null;

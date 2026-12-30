@@ -11,6 +11,8 @@ const shared = [
   "components/site-header.tsx", "components/ui/button.tsx", "components/ui/dialog.tsx",
   ...["device-environment", "ip-ownership", "network-risk", "service-diagnostics", "speed-test"]
     .flatMap(name => ["components/" + name + ".tsx", "components/" + name + ".module.css"]),
+  "components/language.tsx", "components/exit-diagnostics.tsx", "components/exit-diagnostics.module.css",
+  "lib/english.ts", "lib/exit-checks.js", "lib/exit-signals.js",
   "hooks/use-ip-lens.ts", "lib/device-environment.js", "lib/ip-intelligence.js", "lib/land-runs.json", "lib/utils.ts",
   "lib/network.js", "lib/network.d.ts", "lib/reputation.js", "lib/speed-test.js", "lib/speed-test.d.ts",
   "public/favicon.svg", "public/services/icons-credits.json",
@@ -20,7 +22,7 @@ const shared = [
 ].sort();
 const extras = [
   "scripts/app-version.mjs", "docs/network-speed-test.md", ".stitch/DESIGN.md", ".stitch/SITE.md",
-  ...["device-environment", "ip-intelligence", "network", "proxycheck", "reputation", "speed-test"].map(name => "tests/" + name + ".test.mjs"),
+  ...["device-environment", "exit-checks", "ip-intelligence", "network", "proxycheck", "reputation", "speed-test"].map(name => "tests/" + name + ".test.mjs"),
 ];
 const files = [...shared, ...extras];
 const manifest = "public/version.json";

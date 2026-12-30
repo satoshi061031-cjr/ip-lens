@@ -1,5 +1,7 @@
 "use client";
 
+import { useLanguage } from "./language";
+
 import { useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import {
@@ -15,10 +17,11 @@ function ClockRow({ label, zone, loading = false }: {
   zone: Environment["device"];
   loading?: boolean;
 }) {
+  const {tr} = useLanguage();
   return (
     <div>
       <dt>{label}</dt>
-      <dd className={styles.zone}>{loading ? "查询中…" : zone?.name ?? "未知"}
+      <dd className={styles.zone}>{loading ? tr("查询中…") : zone?.name ?? tr("未知")}
         {!loading && zone && <small>{zone.offset}</small>}
       </dd>
     </div>
@@ -30,9 +33,10 @@ export default function DeviceEnvironment({ ipZone, loading }: {
   loading: boolean;
 }) {
   // Keep this snapshot out of IP lookups, history and exports. Do not read the server's clock.
+  const {tr,en,locale} = useLanguage();
   const [info, setInfo] = useState<Environment | null>(null);
   useEffect(() => {
-    const update = () => setInfo(readEnvironment(loading ? null : ipZone));
+    const update = () => setInfo(readEnvironment(loading ? null : ipZone, locale));
     update();
     window.addEventListener("languagechange", update);
     window.addEventListener("focus", update);
@@ -44,40 +48,40 @@ export default function DeviceEnvironment({ ipZone, loading }: {
       window.removeEventListener("pageshow", update);
       window.clearInterval(timer);
     };
-  }, [ipZone, loading]);
+  }, [ipZone, loading, locale]);
 
   const difference = (directional: boolean) =>
-    !info || loading ? "时差检测中…" : describeDifference(info.delta, directional);
+    !info || loading ? tr("时差检测中…") : describeDifference(info.delta, directional, en);
   return (
-    <Dialog onOpenChange={open => { if (open) setInfo(readEnvironment(loading ? null : ipZone)); }}>
+    <Dialog onOpenChange={open => { if (open) setInfo(readEnvironment(loading ? null : ipZone, locale)); }}>
       <DialogTrigger className={styles.trigger}>
-        <span>设备环境</span>
+        <span>{tr("设备环境")}</span>
         <span>{difference(false)}</span>
-        <small>{info ? info.language || "语言未知" : "—"}</small>
+        <small>{info ? info.language || tr("语言未知") : "—"}</small>
         <ChevronRight size={15} aria-hidden="true" />
       </DialogTrigger>
       <DialogContent className={`lens-dialog ${styles.panel}`}>
         <DialogHeader className="text-left">
-          <DialogTitle className="modal-title">设备环境</DialogTitle>
+          <DialogTitle className="modal-title">{tr("设备环境")}</DialogTitle>
           <DialogDescription className="modal-intro">
-            仅在本页检测，不存入历史或报告。
+            {tr("仅在本页检测，不存入历史或报告。")}
           </DialogDescription>
         </DialogHeader>
         <dl className={styles.entries}>
-          <ClockRow label="设备时区" zone={info?.device} />
-          <ClockRow label="出口 IP 时区" zone={info?.ip} loading={loading} />
-          <div><dt>当前时差</dt><dd className={styles.difference}>{difference(true)}</dd></div>
+          <ClockRow label={tr("设备时区")} zone={info?.device} />
+          <ClockRow label={tr("出口 IP 时区")} zone={info?.ip} loading={loading} />
+          <div><dt>{tr("当前时差")}</dt><dd className={styles.difference}>{difference(true)}</dd></div>
           <div>
-            <dt>首选语言</dt>
-            <dd>{info?.languageName || info?.language || "未知"}
+            <dt>{tr("首选语言")}</dt>
+            <dd>{info?.languageName || info?.language || tr("未知")}
               {info?.languageName && info.languageName !== info.language && <small>{info.language}</small>}
             </dd>
           </div>
-          <div><dt>操作系统</dt><dd>{info?.system || "未知"}</dd></div>
-          <div><dt>浏览器</dt><dd>{info?.browser || "未知"}</dd></div>
+          <div><dt>{tr("操作系统")}</dt><dd>{info?.system || tr("未知")}</dd></div>
+          <div><dt>{tr("浏览器")}</dt><dd>{info?.browser?.replace(/^微信/, tr("微信")) || tr("未知")}</dd></div>
         </dl>
         <p className={styles.note}>
-          时差已考虑夏令时。时区和语言不计入风险评分。浏览器可能只显示主版本号。
+          {tr("时差已考虑夏令时。时区和语言不计入风险评分。浏览器可能只显示主版本号。")}
         </p>
       </DialogContent>
     </Dialog>

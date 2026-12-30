@@ -1,6 +1,6 @@
 # IP Lens
 
-The live IP address is the primary value. Show Claude resource reachability and IP reputation separately. Use direct Chinese labels, measured values, and explicit unknown states. The site is independent of Anthropic.
+The live IP address is the primary value. Show Claude resource reachability and IP reputation separately. Use direct Chinese and English labels, measured values, and explicit unknown states. The site is independent of Anthropic.
 
 - Use a charcoal canvas (#161615), warm white text (#f6f5f1), terracotta controls (#f29b73), subtle dividers (#393936), and mint for positive observations (#80d6ac). Use silver dots and warm orange highlights on the globe.
 - Use Epilogue for numerals and Latin text, JetBrains Mono for samples and latency, and platform Chinese fonts. Keep geographic and organization values readable even when long.

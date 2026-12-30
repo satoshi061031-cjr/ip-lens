@@ -11,3 +11,7 @@ The app uses one dashboard with three views and accessible Radix dialogs.
 - components/service-diagnostics.tsx and speed-test.tsx show network measurements.
 - app/api/ip/route.ts validates requests before querying IP providers.
 - scripts/app-version.mjs generates and compares public/version.json from the shared application files. Keep deployment credentials and local state out of that list.
+
+- components/language.tsx persists interface language only. Keep detected device preferences independent.
+- components/exit-diagnostics.tsx requests passive records on demand for the verified current exit. Peer comparison stays in memory.
+- Browser service probes cover global and mainland destinations. Opaque responses must never be described as a known landing page or HTTP status.

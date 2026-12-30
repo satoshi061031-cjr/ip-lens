@@ -2,6 +2,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "../vendor/shadcn-tailwind-4.13.0.css";
+@source not "../apple";
 
 :root {
   --p-bg: #161615; --p-surface: #20201f; --p-ink: #f6f5f1; --p-muted: #aaa9a4;
@@ -698,4 +699,39 @@ kbd {font:12px/18px var(--font-code);padding:0 5px;border:1px solid var(--border
 @media (max-width: 400px) {
   .signals {grid-template-columns:repeat(2,minmax(0,1fr))}
   .signals>span {flex-wrap:wrap}
+}
+
+.lang-select {position:relative;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:44px;min-width:54px;color:var(--text-muted);font-weight:550;font-size:.875rem}
+.lang-select select {appearance:none;position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.lang-select:hover,.lang-select:focus-within {color:var(--primary-text)}
+.lang-select:focus-within {outline:2px solid var(--primary);border-radius:7px}
+.identity-actions {flex-wrap:wrap;row-gap:0}
+.site-footer {flex-wrap:wrap}
+.sample-results {display:grid;gap:8px;font-variant-numeric:tabular-nums;font-size:.875rem}
+.sample-results li {display:flex;align-items:baseline;justify-content:space-between;gap:10px;color:var(--text-muted);border-bottom:1px solid var(--line-soft);padding:6px 0}
+.sample-results b {color:var(--text-strong);font-weight:500}
+.sample-results span {text-align:right}
+.sample-results li span:first-child {white-space:nowrap}
+@media(max-width:1050px) and (min-width:801px) {
+  .header-inner {gap:18px}
+  .header-inner nav {gap:16px}
+  .lookup-bar {width:clamp(128px,16vw,165px);margin-right:3px}
+}
+@media(max-width:680px) {
+  .identity-actions {column-gap:14px}
+  .lang-select {min-width:39px}
+  .lang-select svg {display:none}
+  .tools {gap:0}
+}
+@media(max-width:460px) {
+  .tools .lookup-bar>svg {display:none}
+  .header-inner .icon-btn {width:36px;min-width:36px}
+  .tools .lookup-bar {padding-inline:6px}
+}
+@media(max-width:379px) {
+  .header-inner {column-gap:4px}
+  .header-inner .icon-btn {width:32px;min-width:32px}
+  .lang-select {min-width:32px}
+  .brand img {width:23px}
+  .brand {font-size:17px;gap:4px}
 }

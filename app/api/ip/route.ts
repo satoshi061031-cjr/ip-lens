@@ -1,3 +1,4 @@
+import { inspectExit } from '../../../lib/exit-checks.js';
 import { IPIntelligenceError, lookupNetwork, validatePublicIP } from '../../../lib/ip-intelligence.js';
 
 export const dynamic = 'force-dynamic';
@@ -108,6 +109,11 @@ export async function POST(request: Request) {
   try {
     const body = await readBody(request);
     if (body.ip !== undefined && typeof body.ip !== 'string') throw new IPIntelligenceError('IP 地址必须是字符串。', 'invalid_ip', 400);
+    if (body.action === 'inspect-exit') {
+      const edge = request.headers.get('CF-Connecting-IP')?.trim();
+      const result = await inspectExit(edge, body.ip, { signal: request.signal });
+      return result ? json(result) : json({ code: 'exit_mismatch' }, 409);
+    }
     if (body.key !== undefined && (typeof body.key !== 'string' || body.key.length > 200)) throw new IPIntelligenceError('API Key 格式不正确。', 'invalid_key', 400);
     return await resolve(request, body.ip as string | undefined, (body.key as string | undefined)?.trim() || undefined);
   } catch (error) {

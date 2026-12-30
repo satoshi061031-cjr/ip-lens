@@ -25,3 +25,14 @@ work/
 
 .taste-skill/
 .transfer-*/
+
+# Xcode local build products, per-user preferences and signing material
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcarchive/
+*.p8
+*.p12
+*.mobileprovision
+*.provisionprofile
+apple/build/

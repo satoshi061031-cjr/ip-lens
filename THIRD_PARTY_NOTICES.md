@@ -36,3 +36,11 @@ Service names and logos identify the third-party destinations being tested and
 do not imply affiliation or endorsement. IP metadata is supplied by external
 providers under their own terms. This repository does not redistribute their
 databases or claim ownership of third-party trademarks.
+
+The optional exit checks use [RIPEstat](https://stat.ripe.net/),
+[Google Public DNS](https://developers.google.com/speed/public-dns/) and
+[Shodan InternetDB](https://internetdb.shodan.io/). Check the providers' terms
+for your deployment, including InternetDB's restrictions on commercial use.
+The MIT license covers the project code. Apple platform SDKs and SF Symbols
+remain subject to Apple's terms. See [Apple icon credits](apple/icons-credits.json)
+for service icon provenance. The map uses public-domain Natural Earth data.

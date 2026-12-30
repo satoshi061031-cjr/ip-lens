@@ -1,5 +1,6 @@
 "use client";
 
+import { LanguageMenu, useLanguage } from "./language";
 import { useEffect, useRef } from "react";
 import { CornerDownLeft, History, Search, Settings2 } from "lucide-react";
 
@@ -21,6 +22,7 @@ interface HeaderProps {
 }
 
 export default function SiteHeader({ active, onNavigate, onHistory, onSettings, query, onChange, onSubmit }: HeaderProps) {
+  const {tr} = useLanguage();
   const search = useRef<HTMLInputElement>(null);
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
@@ -41,24 +43,25 @@ export default function SiteHeader({ active, onNavigate, onHistory, onSettings, 
           <img src="/favicon.svg" width="34" height="34" alt="" />
           IP Lens
         </a>
-        <nav aria-label="主导航">
+        <nav aria-label={tr("主导航")}>
           {sections.map(([id, name]) => (
             <button key={id} type="button" aria-current={active === id ? "page" : undefined} onClick={() => onNavigate(id)}>
-              {name}
+              {tr(name)}
             </button>
           ))}
         </nav>
         <div className="tools">
           <form role="search" className="lookup-bar" onSubmit={(event) => {event.preventDefault(); onSubmit();}}>
             <Search size={16} aria-hidden="true"/>
-            <label className="sr-only" htmlFor="lookup">查询 IP 地址</label>
-            <input ref={search} id="lookup" type="text" placeholder="查询其他 IP" autoComplete="off" spellCheck={false} inputMode="text" enterKeyHint="search"
+            <label className="sr-only" htmlFor="lookup">{tr("查询 IP 地址")}</label>
+            <input ref={search} id="lookup" type="text" placeholder={tr("查询其他 IP")} autoComplete="off" spellCheck={false} inputMode="text" enterKeyHint="search"
               value={query} maxLength={60} onChange={e=>onChange(e.target.value)}
               onKeyDown={e=> {if (e.key === "Escape") {onChange(""); e.currentTarget.blur();}}} />
-            {query.trim() ? <button type="submit" title="查询 IP" aria-label="查询 IP"><CornerDownLeft size={16}/></button> : <kbd>/</kbd>}
+            {query.trim() ? <button type="submit" title={tr("查询 IP")} aria-label={tr("查询 IP")}><CornerDownLeft size={16}/></button> : <kbd>/</kbd>}
           </form>
-          <button type="button" className="icon-btn" onClick={onHistory} aria-label="检测记录" title="检测记录"><History size={19}/></button>
-          <button type="button" className="icon-btn" onClick={onSettings} aria-label="检测设置" title="检测设置"><Settings2 size={19}/></button>
+          <LanguageMenu />
+          <button type="button" className="icon-btn" onClick={onHistory} aria-label={tr("检测记录")} title={tr("检测记录")}><History size={19}/></button>
+          <button type="button" className="icon-btn" onClick={onSettings} aria-label={tr("检测设置")} title={tr("检测设置")}><Settings2 size={19}/></button>
         </div>
       </div>
     </header>

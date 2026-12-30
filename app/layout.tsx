@@ -14,7 +14,7 @@ export default function RootLayout({ children }: Readonly<{children: React.React
   return (
     <html lang="zh-CN" className="dark" data-type="software" data-radius="sharp">
       <body className="antialiased">
-        <a className="skip" href="#main">跳到主要内容</a>
+
         {children}
       </body>
     </html>

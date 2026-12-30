@@ -1,5 +1,6 @@
 "use client"
 
+import { useLanguage } from "@/components/language"
 import * as React from "react"
 import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
@@ -55,6 +56,7 @@ function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }) {
+  const {tr} = useLanguage()
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -73,7 +75,7 @@ function DialogContent({
             className="absolute top-4 right-4 inline-grid size-10 place-items-center rounded-lg border border-border bg-secondary/70 text-muted-foreground transition-colors hover:border-border-strong hover:bg-secondary hover:text-foreground focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <XIcon />
-            <span className="sr-only">关闭弹窗</span>
+            <span className="sr-only">{tr("关闭弹窗")}</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>
