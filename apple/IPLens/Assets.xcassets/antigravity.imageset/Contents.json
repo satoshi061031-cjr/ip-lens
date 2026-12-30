@@ -10,11 +10,11 @@
     },
     {
       "idiom": "universal",
-      "scale": "2x"
+      "scale": "2x",
+      "filename": "antigravity.png"
     },
     {
       "idiom": "universal",
-      "filename": "antigravity.png",
       "scale": "3x"
     }
   ]

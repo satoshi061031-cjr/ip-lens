@@ -10,11 +10,11 @@
     },
     {
       "idiom": "universal",
-      "scale": "2x"
+      "scale": "2x",
+      "filename": "wikipedia.png"
     },
     {
       "idiom": "universal",
-      "filename": "wikipedia.png",
       "scale": "3x"
     }
   ]

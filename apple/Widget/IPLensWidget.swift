@@ -40,7 +40,7 @@ struct WidgetContent: View {
         )
         .environment(\.locale, language.locale)
         .padding(14)
-        .containerBackground(for: .widget) { Color.ash }
+        .containerBackground(for: .widget) { Color.panel }
         .widgetURL(URL(string: "iplens://refresh"))
     }
 }

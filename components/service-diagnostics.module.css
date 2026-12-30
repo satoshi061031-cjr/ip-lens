@@ -75,7 +75,7 @@
   gap: 8px;
   font-size: .875rem;
   font-weight: 500;
-  color: var(--foreground);
+  color: var(--primary);
   white-space: nowrap;
 }
 
@@ -84,7 +84,7 @@
   position: absolute;
   inset: 3px 0;
   border-radius: 8px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--accent-border);
   transition: border-color .15s, background-color .15s;
 }
 
@@ -164,9 +164,9 @@
 }
 
 .logo:is([data-brand="x"], [data-brand="github"], [data-brand="chatgpt"], [data-brand="wikipedia"]) {
-  filter: brightness(0) invert(96%);
+  filter: var(--brand-filter);
 }
-.logo[data-brand="tiktok"] { padding: 2px; border-radius: 5px; background: var(--text-strong); }
+.logo[data-brand="tiktok"] { padding: 2px; border-radius: 5px; background: #fff; }
 .name {
   display: flex;
   flex: 1;
@@ -202,7 +202,7 @@
   height: 7px;
   border-radius: 50%;
   flex: none;
-  background: #73716c;
+  background: #787885;
 }
 
 .dot[data-state="ok"] { background: var(--success); }
@@ -216,7 +216,7 @@
   .section button:enabled:hover { color: var(--ink); transform: translateY(-1px); }
   .actions button:not(.run):enabled:hover, .search button:hover { background: var(--surface-soft); }
   .actions .run:enabled:hover::before { background: var(--accent-soft); border-color: var(--accent); }
-  .grid .row:hover { color: var(--accent); background: #ffffff06; transform: translateY(-2px); }
+  .grid .row:hover { color: var(--accent); background: var(--surface-soft); transform: translateY(-2px); }
   .section button:enabled:active { transform: translateY(1px) scale(.985); transition-duration: .09s; }
 }
 
@@ -261,10 +261,10 @@
   }
 }
 
-.regions {display:inline-flex;gap:4px;padding:4px;margin-top:16px;border-radius:10px;background:var(--surface);max-width:100%}
+.regions {display:inline-flex;gap:4px;padding:4px;margin-top:16px;border-radius:10px;background:var(--mode-switch);max-width:100%}
 .regions button {display:flex;gap:10px;align-items:center;justify-content:center;min-height:38px;font-size:.9rem;color:var(--muted);border-radius:7px;padding:4px 16px;white-space:nowrap}
 .regions button span {font: .8125rem var(--font-code);font-variant-numeric:tabular-nums;color:var(--muted)}
-.regions button[aria-pressed=true] {background:var(--surface-hover);color:var(--text-strong);box-shadow:0 1px 3px #0002}
+.regions button[aria-pressed=true] {background:var(--mode-knob);color:var(--text-strong);box-shadow:none}
 .regions button[aria-pressed=true] span,.symbol {color:var(--primary-text)}
 .symbol {flex-shrink:0}
 .regionHint {flex:1;min-width:0;font-size:.875rem;line-height:1.65;color:var(--muted);padding:10px 0}

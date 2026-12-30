@@ -10,11 +10,11 @@
     },
     {
       "idiom": "universal",
-      "scale": "2x"
+      "scale": "2x",
+      "filename": "tiktok.png"
     },
     {
       "idiom": "universal",
-      "filename": "tiktok.png",
       "scale": "3x"
     }
   ]

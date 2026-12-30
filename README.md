@@ -27,7 +27,8 @@ IP Lens checks IP ownership, network type, approximate location and HTTPS respon
 - 自动显示家庭宽带、商业宽带、机房或无线网络类型，以及 VPN、代理、Tor 和风险评分。
 - 识别当前公网 IP 后自动测量 21 个平台，无需登录。国际平台包括 Google、YouTube、ChatGPT、Claude、Antigravity、GitHub、Netflix、Spotify、X、Reddit、Wikipedia、Bing 和 TikTok。中国大陆平台包括微信、QQ、微博、小红书、抖音、哔哩哔哩、知乎和快手。
 - 在 IP 详情中按需查询登记地、rDNS 与历史端口记录，或在本机比较另一台设备的公网地址。
-- 顶栏可选跟随系统、简体中文或 English。偏好仅保存在本机，切换语言保留当前结果。
+- 网页、iOS 和 macOS 共用极简风格。顶栏可选浅色、深色或跟随系统，界面支持简体中文和 English。偏好仅保存在本机，切换时保留当前结果。小组件跟随系统外观。
+- 点按或拖动底部导航栏，在概览、连通性和测速间切换。网页支持键盘左右键，Mac 宽窗口保留分栏。概览按国际和中国大陆平台汇总实际响应数。
 - 支持多次采样、并发、取消、服务筛选、手动可用性记录、浏览器历史及 JSON 导出。
 - 响应式界面，无需数据库或用户账户即可自行部署。
 

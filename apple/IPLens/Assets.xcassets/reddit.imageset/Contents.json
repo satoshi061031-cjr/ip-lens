@@ -10,11 +10,11 @@
     },
     {
       "idiom": "universal",
-      "scale": "2x"
+      "scale": "2x",
+      "filename": "reddit.png"
     },
     {
       "idiom": "universal",
-      "filename": "reddit.png",
       "scale": "3x"
     }
   ]

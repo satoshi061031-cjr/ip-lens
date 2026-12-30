@@ -8,11 +8,11 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const shared = [
   "app/api/ip/route.ts", "app/globals.css", "app/layout.tsx", "app/page.tsx",
   "components/ip-identity.tsx", "components/lens-modals.tsx", "components/network-globe.tsx",
-  "components/site-header.tsx", "components/ui/button.tsx", "components/ui/dialog.tsx",
+  "components/appearance.tsx", "components/sliding-nav.tsx", "components/site-header.tsx", "components/ui/button.tsx", "components/ui/dialog.tsx",
   ...["device-environment", "ip-ownership", "network-risk", "service-diagnostics", "speed-test"]
     .flatMap(name => ["components/" + name + ".tsx", "components/" + name + ".module.css"]),
   "components/language.tsx", "components/exit-diagnostics.tsx", "components/exit-diagnostics.module.css",
-  "lib/english.ts", "lib/exit-checks.js", "lib/exit-signals.js",
+  "lib/service-summary.js", "lib/english.ts", "lib/exit-checks.js", "lib/exit-signals.js",
   "hooks/use-ip-lens.ts", "lib/device-environment.js", "lib/ip-intelligence.js", "lib/land-runs.json", "lib/utils.ts",
   "lib/network.js", "lib/network.d.ts", "lib/reputation.js", "lib/speed-test.js", "lib/speed-test.d.ts",
   "public/favicon.svg", "public/services/icons-credits.json",
@@ -22,7 +22,7 @@ const shared = [
 ].sort();
 const extras = [
   "scripts/app-version.mjs", "docs/network-speed-test.md", ".stitch/DESIGN.md", ".stitch/SITE.md",
-  ...["device-environment", "exit-checks", "ip-intelligence", "network", "proxycheck", "reputation", "speed-test"].map(name => "tests/" + name + ".test.mjs"),
+  ...["device-environment", "exit-checks", "ip-intelligence", "network", "proxycheck", "reputation", "service-summary", "speed-test"].map(name => "tests/" + name + ".test.mjs"),
 ];
 const files = [...shared, ...extras];
 const manifest = "public/version.json";

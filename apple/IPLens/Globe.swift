@@ -33,15 +33,8 @@ struct Globe: View {
             func circle(_ at: CGPoint, _ radius: CGFloat) -> Path {
                 Path(ellipseIn: CGRect(x: at.x - radius, y: at.y - radius, width: 2 * radius, height: 2 * radius))
             }
-            let mist = Gradient(stops: [
-                .init(color: Color.white.opacity(0.01), location: 0),
-                .init(color: Color.white.opacity(0.085), location: 0.86),
-                .init(color: Color.white.opacity(0), location: 1),
-            ])
-            context.fill(
-                circle(center, r * 1.15),
-                with: .radialGradient(mist, center: center, startRadius: 0, endRadius: r * 1.15))
-            context.stroke(circle(center, r), with: .color(.white.opacity(0.32)), lineWidth: 0.6)
+            // A thin rim keeps the original projection legible without an atmospheric glow.
+            context.stroke(circle(center, r), with: .color(Color.pair(0xc8ccd3, 0x41454d)), lineWidth: 0.65)
             var grid = Path()
             for line in -6...6 {
                 for meridian in [true, false] {
@@ -58,7 +51,7 @@ struct Globe: View {
                     }
                 }
             }
-            context.stroke(grid, with: .color(.white.opacity(0.15)), lineWidth: 0.45)
+            context.stroke(grid, with: .color(Color.pair(0x85909f, 0x889099).opacity(0.32)), lineWidth: 0.45)
             var dots = Path()
             let count = Double(Self.rows.count)
             for (i, span) in Self.rows.enumerated() {
@@ -73,7 +66,7 @@ struct Globe: View {
                     }
                 }
             }
-            context.fill(dots, with: .color(Color.warm.opacity(0.82)))
+            context.fill(dots, with: .color(Color.pair(0x606a79, 0xb4bcc9).opacity(0.93)))
             if exit?.latitude != nil && exit?.longitude != nil {
                 let (point, _) = projected(lat, lon)
                 for delta in [(-38.0, -25.0), (72.0, 19.0), (37.0, -46.0)] {
@@ -83,15 +76,12 @@ struct Globe: View {
                     path.move(to: point)
                     path.addQuadCurve(
                         to: end, control: CGPoint(x: (end.x + point.x) / 2, y: min(end.y, point.y) - r * 0.46))
-                    context.stroke(path, with: .color(Color.apricot.opacity(0.8)), lineWidth: 0.8)
-                    context.fill(circle(end, 2), with: .color(.apricot))
+                    context.stroke(path, with: .color(Color.quiet.opacity(0.88)), lineWidth: 0.7)
+                    context.fill(circle(end, 2), with: .color(.quiet))
                 }
-                context.fill(
-                    circle(point, 15),
-                    with: .radialGradient(
-                        Gradient(colors: [.orange, .orange.opacity(0)]), center: point, startRadius: 1, endRadius: 15))
+                context.fill(circle(point, 7.5), with: .color(Color.apricot.opacity(0.13)))
                 context.fill(circle(point, 3.8), with: .color(.apricot))
-                context.stroke(circle(point, 4.2), with: .color(.white), lineWidth: 1.3)
+                context.stroke(circle(point, 4.2), with: .color(.ash), lineWidth: 1.3)
                 context.stroke(circle(point, 7.5), with: .color(.apricot), lineWidth: 0.9)
             }
         }

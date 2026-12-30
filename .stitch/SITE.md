@@ -1,8 +1,8 @@
 # IP Lens · 网络检测
 
-The app uses one dashboard with three views and accessible Radix dialogs.
+The app uses one dashboard with three main tabs, IP details and accessible Radix dialogs.
 
-- app/page.tsx and components/site-header.tsx manage navigation and search.
+- app/page.tsx, components/site-header.tsx and components/sliding-nav.tsx manage navigation and search. components/appearance.tsx reflects system changes and persists local display preferences.
 - hooks/use-ip-lens.ts owns browser probes, local history, cancellation, and export.
 - components/ip-identity.tsx and network-globe.tsx show the IP and Claude summary.
 - components/device-environment.tsx and lib/device-environment.js compare local and IP clocks in memory, only on the current exit. Keep device readings out of scores, exports, storage and network requests.

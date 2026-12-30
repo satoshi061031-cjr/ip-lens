@@ -53,6 +53,9 @@ final class MockSpeed: URLProtocol, @unchecked Sendable {
 @main
 struct Checks {
     @MainActor static func main() async throws {
+        for (x, expected) in [(-40, 0), (5, 0), (104, 0), (105, 1), (156, 1), (205, 2), (400, 2)] {
+            precondition(SlidingNavigation.tabIndex(CGFloat(x), width: 100) == expected)
+        }
         let input = """
             {"ip":"192.0.2.1","country":"Example","asn":"AS64512","signals":{"vpn":false,"tor":null,"proxy":false},
             "riskScore":0,"fraud":{"source":"FFraud","score":7,"signals":{"vpn":true,"tor":null}}}

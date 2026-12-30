@@ -10,11 +10,11 @@
     },
     {
       "idiom": "universal",
-      "scale": "2x"
+      "scale": "2x",
+      "filename": "github.png"
     },
     {
       "idiom": "universal",
-      "filename": "github.png",
       "scale": "3x"
     }
   ]

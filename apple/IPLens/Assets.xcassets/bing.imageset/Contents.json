@@ -10,11 +10,11 @@
     },
     {
       "idiom": "universal",
-      "scale": "2x"
+      "scale": "2x",
+      "filename": "bing.png"
     },
     {
       "idiom": "universal",
-      "filename": "bing.png",
       "scale": "3x"
     }
   ]

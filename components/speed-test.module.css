@@ -102,12 +102,12 @@
 }
 
 .section .stop {
-  color: #ffb7b7;
-  background: #402521;
+  color: var(--danger);
+  background: var(--danger-soft);
 }
 
 .section .stop:hover:not(:disabled) {
-  background: #522f28;
+  background: var(--danger-soft);
 }
 
 .allowance {

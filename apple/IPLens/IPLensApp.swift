@@ -10,7 +10,6 @@ struct IPLensApp: App {
                 #if os(macOS)
                     .frame(minWidth: 320, idealWidth: 930, minHeight: 520, idealHeight: 800)
                 #endif
-                .preferredColorScheme(.dark)
                 .environment(\.locale, monitor.language.locale)
                 .onOpenURL { url in
                     guard url.scheme == "iplens", url.host == "refresh" else { return }

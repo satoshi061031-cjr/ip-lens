@@ -12,6 +12,7 @@ const R = 166;
 const SIZE = 384;
 
 function drawGlobe(ctx: CanvasRenderingContext2D, location: Location) {
+  const dark = document.documentElement.dataset.appearance === "dark";
   const { latitude, longitude } = location;
   const located = typeof latitude === "number" && Math.abs(latitude) <= 90 &&
     typeof longitude === "number" && Math.abs(longitude) <= 180;
@@ -44,18 +45,8 @@ function drawGlobe(ctx: CanvasRenderingContext2D, location: Location) {
   ctx.scale(ctx.canvas.width / SIZE, ctx.canvas.height / SIZE);
   ctx.translate(SIZE / 2, SIZE / 2);
   ctx.rotate(-0.17);
-  const atmosphere = ctx.createRadialGradient(0, 0, 0, 0, 0, SIZE / 2);
-  atmosphere.addColorStop(0, "#64615b19");
-  atmosphere.addColorStop(0.78, "#88847b12");
-  atmosphere.addColorStop(R / (SIZE / 2), "#b6b1a71f");
-  atmosphere.addColorStop(1, "#b6b1a700");
-  ctx.fillStyle = atmosphere;
-  ctx.fillRect(-SIZE / 2, -SIZE / 2, SIZE, SIZE);
   circle(0, 0, R);
-  const rim = ctx.createLinearGradient(0, -R, 0, R);
-  rim.addColorStop(0, "#f6f2e893");
-  rim.addColorStop(1, "#d8d4c722");
-  ctx.strokeStyle = rim;
+  ctx.strokeStyle = dark ? "#41454d" : "#c8ccd3";
   ctx.lineWidth = 0.85;
   ctx.stroke();
 
@@ -75,7 +66,7 @@ function drawGlobe(ctx: CanvasRenderingContext2D, location: Location) {
   for (let a = -180; a < 180; a += 20) graticule(n => project(n / 2, a));
   for (let a = -80; a <= 80; a += 20) graticule(n => project(a, n));
   ctx.lineWidth = 0.65;
-  ctx.strokeStyle = "#c5c3ba28";
+  ctx.strokeStyle = dark ? "#88909944" : "#85909f4d";
   ctx.stroke();
 
   // Natural Earth 1:110m land, public domain. Each latitude row contains pairs
@@ -86,11 +77,7 @@ function drawGlobe(ctx: CanvasRenderingContext2D, location: Location) {
   const endpoints: Array<{ x: number; y: number; distance: number; point?: Point }> =
     [[-119 * side, -47], [-63 * side, 105], [138 * side, 45]]
       .map(([x, y]) => ({ x, y, distance: Infinity }));
-  const ice = ctx.createLinearGradient(-55, -R, 60, R);
-  ice.addColorStop(0, "#fffdf6");
-  ice.addColorStop(0.55, "#cfcdc5");
-  ice.addColorStop(1, "#777570");
-  ctx.fillStyle = ice;
+  ctx.fillStyle = dark ? "#b4bcc9" : "#606a79";
   landRows.forEach((runs, row) => {
     const phi = 90 - (row + 0.5) * 180 / landRows.length;
     const columns = Math.round(2 * landRows.length * Math.cos(phi * DEG));
@@ -117,10 +104,7 @@ function drawGlobe(ctx: CanvasRenderingContext2D, location: Location) {
   for (const [i, { point }] of endpoints.entries()) {
     if (!point) continue;
     const { x, y } = point;
-    const arc = ctx.createLinearGradient(origin.x, origin.y, x, y);
-    arc.addColorStop(0, "#ffd1b5e3");
-    arc.addColorStop(1, "#f9ad8185");
-    ctx.strokeStyle = arc;
+    ctx.strokeStyle = dark ? "#a3a7aecc" : "#626770bb";
     ctx.lineWidth = 1.1;
     ctx.beginPath();
     ctx.moveTo(origin.x, origin.y);
@@ -131,31 +115,28 @@ function drawGlobe(ctx: CanvasRenderingContext2D, location: Location) {
     );
     ctx.stroke();
     circle(x, y, 5.5);
-    ctx.fillStyle = "#ffb28b3b";
+    ctx.fillStyle = dark ? "#a3a7ae20" : "#6267701f";
     ctx.fill();
     circle(x, y, 2.15);
-    ctx.fillStyle = "#ffe7d5";
+    ctx.fillStyle = dark ? "#a3a7ae" : "#626770";
     ctx.fill();
   }
   if (!located) {
     circle(origin.x, origin.y, 2.15);
-    ctx.fillStyle = "#ffe7d5";
+    ctx.fillStyle = dark ? "#aaaefa" : "#5053be";
     ctx.fill();
   } else {
     const { x, y } = origin;
-    const glow = ctx.createRadialGradient(x, y, 2, x, y, 25);
-    glow.addColorStop(0, "#ff8040e6");
-    glow.addColorStop(1, "#ff7a3900");
-    circle(x, y, 25);
-    ctx.fillStyle = glow;
+    circle(x, y, 10);
+    ctx.fillStyle = dark ? "#aaaefa24" : "#5053be1d";
     ctx.fill();
     circle(x, y, 10);
-    ctx.strokeStyle = "#ffb181";
+    ctx.strokeStyle = dark ? "#aaaefa" : "#5053be";
     ctx.stroke();
     circle(x, y, 5.4);
-    ctx.fillStyle = "#ff874a";
+    ctx.fillStyle = dark ? "#aaaefa" : "#5053be";
     ctx.fill();
-    ctx.strokeStyle = "#fff6e9";
+    ctx.strokeStyle = dark ? "#0d0e10" : "#f7f8f9";
     ctx.lineWidth = 1.8;
     ctx.stroke();
   }
@@ -166,7 +147,10 @@ export default function NetworkGlobe({ latitude, longitude }: Location) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const context = canvas.current?.getContext("2d");
-    if (context) drawGlobe(context, { latitude, longitude });
+    const repaint = () => { if(context) drawGlobe(context, { latitude, longitude }); };
+    repaint();
+    window.addEventListener("ip-lens-appearance",repaint);
+    return ()=>window.removeEventListener("ip-lens-appearance",repaint);
   }, [latitude, longitude]);
 
   return (

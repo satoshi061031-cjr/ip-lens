@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { LanguageProvider, useLanguage } from "@/components/language";
 import ExitDiagnostics from "@/components/exit-diagnostics";
+import Appearance from "@/components/appearance";
+import { SlidingNav } from "@/components/sliding-nav";
+import { serviceSummary } from "@/lib/service-summary.js";
 import { Info } from "lucide-react";
 import SiteHeader, { type NavSection } from "@/components/site-header";
 import IPIdentity from "@/components/ip-identity";
@@ -29,6 +32,12 @@ function Dashboard() {
   const [modal, setModal] = useState<ActiveModal>(null);
 
   const busy = lens.running || lens.speedRunning;
+  const measure = (mainland: boolean) => {
+    const { total, measured, reached } = serviceSummary(lens.results, mainland);
+    if (measured === total) return reached + "/" + total;
+    if (!measured && !lens.running) return tr("待检测");
+    return (lens.running ? tr("检测中") : (en ? "Tested" : "已测")) + " " + measured + "/" + total;
+  };
 
   function navigate(section: NavSection) {
     setActive(section);
@@ -38,6 +47,7 @@ function Dashboard() {
   return (
     <div className="app-shell" id="overview">
       <a className="skip" href="#main">{tr("跳到主要内容")}</a>
+      <Appearance />
       <SiteHeader active={active} onNavigate={navigate}
         onHistory={() => setModal({type:"history"})}
         onSettings={() => setModal({type:"settings"})}
@@ -56,7 +66,7 @@ function Dashboard() {
           <span>{tr("查询其他 IP 时仅显示归属与风险，连通性和测速需要使用当前出口。")}</span>
           <button type="button" onClick={() => {navigate("overview");void lens.lookup();}}>{tr("返回当前出口")}</button>
         </div>}
-        <section className="hero" data-enter="" hidden={active === "speed-test"}>
+        <section className="hero" data-enter="" hidden={active === "speed-test" || active === "services"}>
           <IPIdentity ip={lens.ip} loading={lens.loadingIP} customIP={lens.customIP} busy={busy}
             compact={active === "identity"} masked={masked} onMask={() => setMasked(value => !value)}
             onInspect={() => {
@@ -83,7 +93,7 @@ function Dashboard() {
           <SpeedTest disabled={lens.running || lens.loadingIP || lens.customIP || !lens.currentIP}
             onRunningChange={lens.setSpeedRunning} sourceIP={lens.currentIP || undefined} />
         </div>
-        {active === "overview" && !lens.customIP && <div className="service-pane">
+        {active === "services" && !lens.customIP && <div className="service-pane only-services">
           {lens.speedRunning && <div className="notice"><span>{tr("网络测速进行中")}</span>
             <button type="button" onClick={() => navigate("speed-test")}>{tr("查看测速")}</button>
           </div>}
@@ -112,7 +122,16 @@ function Dashboard() {
             onOpenHelp={() => setModal({ type: "help" })}
           />
         </div>}
+        {active === "overview" && !lens.customIP && (
+          <button type="button" className="go-services" onClick={() => navigate("services")}>
+            <span>{tr("服务连通性")}</span>
+            <span>{tr("国际平台")} {measure(false)}</span>
+            <span>{tr("中国大陆")} {measure(true)}</span>
+            <span aria-hidden="true">›</span>
+          </button>
+        )}
       </main>
+      <SlidingNav active={active} navigate={navigate} />
       <footer className="wrap site-footer">
         <span>IP Lens · MIT</span>
         <a href="/services/icons-credits.json" target="_blank" rel="noreferrer">{tr("服务名称与标志归各自所有")}</a>

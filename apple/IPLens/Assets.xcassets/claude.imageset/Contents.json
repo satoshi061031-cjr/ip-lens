@@ -10,11 +10,11 @@
     },
     {
       "idiom": "universal",
-      "scale": "2x"
+      "scale": "2x",
+      "filename": "claude.png"
     },
     {
       "idiom": "universal",
-      "filename": "claude.png",
       "scale": "3x"
     }
   ]

@@ -4,12 +4,7 @@ import { LanguageMenu, useLanguage } from "./language";
 import { useEffect, useRef } from "react";
 import { CornerDownLeft, History, Search, Settings2 } from "lucide-react";
 
-const sections = [
-  ["overview", "网络概览"],
-  ["identity", "IP 详情"],
-  ["speed-test", "网络测速"],
-] as const;
-export type NavSection = (typeof sections)[number][0];
+export type NavSection = "overview" | "identity" | "services" | "speed-test";
 
 interface HeaderProps {
   active: NavSection;
@@ -44,11 +39,8 @@ export default function SiteHeader({ active, onNavigate, onHistory, onSettings, 
           IP Lens
         </a>
         <nav aria-label={tr("主导航")}>
-          {sections.map(([id, name]) => (
-            <button key={id} type="button" aria-current={active === id ? "page" : undefined} onClick={() => onNavigate(id)}>
-              {tr(name)}
-            </button>
-          ))}
+          <button type="button" aria-current={active === "identity" ? "page" : undefined}
+            onClick={() => onNavigate("identity")}>{tr("IP 详情")}</button>
         </nav>
         <div className="tools">
           <form role="search" className="lookup-bar" onSubmit={(event) => {event.preventDefault(); onSubmit();}}>

@@ -38,6 +38,7 @@ enum Inspection: Identifiable {
 
 struct Dashboard: View {
     @ObservedObject var model: Monitor
+    @AppStorage("lens-appearance") private var appearance: LensAppearance = .system
     @Environment(\.dynamicTypeSize) private var dynamicType
 
     private var t: Language { model.language }
@@ -59,12 +60,13 @@ struct Dashboard: View {
         }
         .foregroundStyle(Color.warm)
         .tint(.apricot)
+        .preferredColorScheme(appearance.scheme)
         .buttonStyle(.plain)
         .sheet(item: $model.sheet) { item in
             InspectionView(model: model, item: item)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
-                .preferredColorScheme(.dark)
+                .preferredColorScheme(appearance.scheme)
         }
     }
 
@@ -96,7 +98,7 @@ struct Dashboard: View {
             return Button {
                 model.tab = tab
             } label: {
-                Label(t(tab.rawValue), systemImage: tab.icon).font(.headline)
+                Label(t(tab.rawValue), systemImage: tab.icon).font(.headline.weight(.medium))
                     .padding(.bottom, 9)
                     .overlay(alignment: .bottom) {
                         Rectangle().fill(active ? Color.apricot : .clear).frame(height: 2)
@@ -121,23 +123,7 @@ struct Dashboard: View {
                 .frame(maxWidth: .infinity)
             }
             .id(model.tab)
-            Line()
-            HStack(spacing: 0) {
-                ForEach(SectionTab.allCases, id: \.self) { item in
-                    Button {
-                        model.tab = item
-                    } label: {
-                        VStack(spacing: 5) {
-                            Image(systemName: item.icon).font(.system(size: 19, weight: .medium))
-                            Text(t(item.rawValue)).font(.system(size: 12, weight: .medium))
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 64)
-                        .contentShape(Rectangle())
-                        .foregroundStyle(model.tab == item ? Color.apricot : Color.quiet)
-                    }
-                    .accessibilityAddTraits(model.tab == item ? .isSelected : [])
-                }
-            }.background(Color.panel.opacity(0.65))
+            SlidingNavigation(selection: $model.tab, language: t)
         }
     }
 
@@ -147,21 +133,27 @@ struct Dashboard: View {
             Text("IP Lens").font(.system(size: 23, weight: .semibold)).tracking(-0.8)
             Spacer(minLength: 2)
             Menu {
-                Picker("语言 / Language", selection: $model.language) {
+                Picker("语言与外观 / Language & Appearance", selection: $model.language) {
                     ForEach(Language.allCases, id: \.self) { option in
                         Text(option.title).tag(option)
                     }
                 }.pickerStyle(.inline)
+                Divider()
+                Picker(t.resolvesToEnglish() ? "Appearance" : "外观", selection: $appearance) {
+                    ForEach(LensAppearance.allCases, id: \.self) { option in
+                        Text(option.title(in: t)).tag(option)
+                    }
+                }.pickerStyle(.inline)
             } label: {
-                Image(systemName: "globe").frame(width: 40, height: 44)
+                Image(systemName: "globe").frame(width: 40, height: 44).foregroundStyle(Color.warm)
             }
             #if os(macOS)
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)
                 .fixedSize()
-                .help("语言 / Language")
+                .help("语言与外观 / Language & Appearance")
             #endif
-            .accessibilityLabel(t("语言 / Language"))
+            .accessibilityLabel(t("语言与外观 / Language & Appearance"))
             Button {
                 model.sheet = .about
             } label: {
@@ -174,7 +166,8 @@ struct Dashboard: View {
                     .frame(width: 44, height: 44)
             }.accessibilityLabel(t(model.busy ? "停止检测" : "重新检测"))
         }
-        .font(.system(size: 19))
+        .font(.system(size: 19, weight: .regular))
+        .foregroundStyle(Color.warm)
         .frame(minHeight: 60)
     }
 
@@ -190,7 +183,7 @@ struct Dashboard: View {
                     Label(data.provider(t).isEmpty ? t("运营商未知") : data.provider(t), systemImage: "building.2")
                 }
                 .font(.subheadline)
-                .foregroundStyle(Color.warm.opacity(0.88))
+                .foregroundStyle(Color.warm.opacity(0.78))
             }
             Button {
                 model.sheet = .ip
@@ -198,7 +191,7 @@ struct Dashboard: View {
                 VStack(alignment: .leading, spacing: 15) {
                     HStack {
                         Label(t("IP 纯净度"), systemImage: "shield.lefthalf.filled")
-                            .font(.headline)
+                            .font(.headline.weight(.medium))
                         Spacer()
                         Text(t(model.exit?.summary.0 ?? (model.running ? "查询中" : "待确认")))
                             .font(.subheadline).foregroundStyle(model.exit?.summary.1.color ?? .quiet)
@@ -219,7 +212,7 @@ struct Dashboard: View {
                 } label: {
                     HStack(spacing: 10) {
                         Mark(name: "claude", size: 22)
-                        Text(t("Claude 连接")).font(.headline)
+                        Text(t("Claude 连接")).font(.headline.weight(.medium))
                         Spacer(minLength: 4)
                         if let result = model.readings["claude"] {
                             VStack(alignment: .trailing, spacing: 4) {
@@ -238,7 +231,7 @@ struct Dashboard: View {
                 } label: {
                     HStack(spacing: 10) {
                         Image(systemName: "network").frame(width: 22)
-                        Text(t("出口诊断")).font(.headline)
+                        Text(t("出口诊断")).font(.headline.weight(.medium))
                         Spacer(minLength: 4)
                         Text(t(model.supplementRunning ? "检测中" : "原生 IP · rDNS · 端口 · 共享"))
                             .multilineTextAlignment(.trailing)
@@ -252,7 +245,7 @@ struct Dashboard: View {
                 } label: {
                     HStack(spacing: 10) {
                         Image(systemName: "clock").frame(width: 22)
-                        Text(t("设备环境")).font(.headline)
+                        Text(t("设备环境")).font(.headline.weight(.medium))
                         Spacer(minLength: 4)
                         Text(Clocks(name: model.exit?.timezone).summary(in: t)).font(.subheadline).foregroundStyle(
                             Color.quiet)
@@ -266,7 +259,7 @@ struct Dashboard: View {
                 } label: {
                     HStack(spacing: 10) {
                         Image(systemName: "waveform.path.ecg").frame(width: 22)
-                        Text(t("国际平台")).font(.headline)
+                        Text(t("国际平台")).font(.headline.weight(.medium))
                         Spacer(minLength: 4)
                         Text(progress(Service.international)).font(.subheadline.monospacedDigit()).foregroundStyle(
                             Color.quiet)
@@ -280,7 +273,7 @@ struct Dashboard: View {
                 } label: {
                     HStack(spacing: 10) {
                         Image(systemName: "globe.asia.australia.fill").frame(width: 22)
-                        Text(t("中国大陆")).font(.headline)
+                        Text(t("中国大陆")).font(.headline.weight(.medium))
                         Spacer(minLength: 4)
                         Text(progress(Service.mainland)).font(.subheadline.monospacedDigit()).foregroundStyle(
                             Color.quiet)
@@ -309,13 +302,13 @@ struct Dashboard: View {
                 let ip = model.exit?.ip
                 let ipv6 = ip?.contains(":") == true
                 Text(model.masked ? "•••.•••.•••.•••" : (ip ?? (model.running ? t("查询中…") : t("暂未识别"))))
-                    .font(.system(size: ipv6 ? 21 : 32, weight: .semibold, design: .rounded))
+                    .font(.system(size: ipv6 ? 21 : 32, weight: .medium, design: .rounded))
                     .lineLimit(ipv6 ? 4 : 1).minimumScaleFactor(0.58)
                     .monospacedDigit()
                     .accessibilityLabel(t(model.masked ? "地址已隐藏" : (ip ?? "查询中")))
                 HStack(spacing: 3) {
                     Text(t(model.exit?.typeLabel ?? "类型待确认")).font(.subheadline)
-                        .foregroundStyle(Color.apricot).fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(Color.warm).fixedSize(horizontal: false, vertical: true)
                     if let ip {
                         Button {
                             model.masked.toggle()
@@ -360,7 +353,7 @@ struct Dashboard: View {
         Text(t(model.running ? "检测中" : "待检测")).font(.subheadline).foregroundStyle(Color.quiet)
     }
     private var chevron: some View {
-        Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(Color.quiet)
+        Image(systemName: "chevron.right").font(.caption.weight(.medium)).foregroundStyle(Color.quiet.opacity(0.8))
     }
     private func resultText(_ reading: Reading) -> String {
         let ms = reading.latency.map { " · \($0) ms" } ?? ""
@@ -370,7 +363,7 @@ struct Dashboard: View {
         VStack(alignment: .leading, spacing: 5) {
             Text(t(label)).font(.subheadline).foregroundStyle(Color.quiet)
             HStack(alignment: .lastTextBaseline, spacing: 5) {
-                Text(score.map(String.init) ?? "—").font(.system(size: 32, weight: .medium, design: .rounded))
+                Text(score.map(String.init) ?? "—").font(.system(size: 32, weight: .regular, design: .rounded))
                 Text("/ 100").font(.caption).foregroundStyle(Color.quiet)
             }
             Text(source).font(.caption).foregroundStyle(Color.quiet)
@@ -380,7 +373,7 @@ struct Dashboard: View {
     private var services: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text(t("服务连通性")).font(.title2.bold())
+                Text(t("服务连通性")).font(.title2.weight(.semibold))
                 Spacer()
                 Text(progress(model.selectedServices)).font(.subheadline.monospacedDigit()).foregroundStyle(Color.quiet)
             }
@@ -401,7 +394,7 @@ struct Dashboard: View {
                             } label: {
                                 Text(t(category)).font(.subheadline.weight(.medium))
                                     .padding(.horizontal, 14).padding(.vertical, 9)
-                                    .background(model.group == category ? Color.apricot : Color.panel, in: Capsule())
+                                    .background(model.group == category ? Color.warm : Color.panel, in: Capsule())
                                     .foregroundStyle(model.group == category ? Color.ash : Color.quiet)
                                     .frame(minHeight: 44)
                             }
@@ -420,11 +413,11 @@ struct Dashboard: View {
                         HStack(spacing: 12) {
                             if service.isMainland {
                                 Image(systemName: service.asset).font(.system(size: 17, weight: .medium))
-                                    .frame(width: 23, height: 23).foregroundStyle(Color.apricot)
+                                    .frame(width: 23, height: 23).foregroundStyle(Color.quiet)
                             } else {
                                 Mark(name: service.asset)
                             }
-                            Text(t(service.name)).font(.body.weight(.medium))
+                            Text(t(service.name)).font(.body)
                             Spacer(minLength: 2)
                             if let result = model.readings[service.id] {
                                 VStack(alignment: .trailing, spacing: 3) {
@@ -433,7 +426,7 @@ struct Dashboard: View {
                                     }
                                     Text(result.latency == nil ? t(result.status) : resultText(result))
                                         .font(.subheadline.monospacedDigit())
-                                }.foregroundStyle(result.tone.color)
+                                }.foregroundStyle(result.tone == .good ? Color.quiet : result.tone.color)
                             } else {
                                 waiting
                             }
@@ -450,7 +443,7 @@ struct Dashboard: View {
     private var speed: some View {
         let speed = model.speed
         return VStack(alignment: .leading, spacing: 22) {
-            Text(t("网络测速")).font(.title2.bold())
+            Text(t("网络测速")).font(.title2.weight(.semibold))
             VStack(alignment: .leading, spacing: 16) {
                 Text(t(speed.phase)).foregroundStyle(Color.quiet)
                 ProgressView(value: speed.fraction).tint(.apricot)
@@ -467,8 +460,8 @@ struct Dashboard: View {
                 if model.busy { model.stop() } else { model.startSpeed() }
             } label: {
                 Text(t(model.running ? "停止服务检测" : model.speedRunning ? "停止测速" : "开始测速"))
-                    .font(.headline).foregroundStyle(Color.ash)
-                    .frame(maxWidth: .infinity, minHeight: 52).background(Color.apricot, in: Capsule())
+                    .font(.headline.weight(.medium)).foregroundStyle(Color.ash)
+                    .frame(maxWidth: .infinity, minHeight: 52).background(Color.warm, in: Capsule())
             }
             .disabled(model.supplementRunning)
             if model.supplementRunning { Text(t("请等待出口诊断完成")).font(.footnote) }
@@ -483,5 +476,94 @@ struct Dashboard: View {
             Text(value ?? "—").font(.title.monospacedDigit())
             Text(unit).font(.footnote).foregroundStyle(Color.quiet)
         }
+    }
+}
+
+struct SlidingNavigation: View {
+    @Binding var selection: SectionTab
+    let language: Language
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var solid
+    @Environment(\.colorScheme) private var scheme
+    @GestureState private var pointer: CGFloat?
+    @ScaledMetric(relativeTo: .caption) private var scaledHeight: CGFloat = 54
+    private let tabs = SectionTab.allCases
+    private static let inset: CGFloat = 5
+
+    static func tabIndex(_ x: CGFloat, width: CGFloat) -> Int {
+        let slot = Int(((x - Self.inset) / max(1, width)).rounded(.down))
+        return min(SectionTab.allCases.count - 1, max(0, slot))
+    }
+
+    var body: some View {
+        GeometryReader { bounds in
+            let inset = Self.inset
+            let width = max(1, (bounds.size.width - inset * 2) / CGFloat(tabs.count))
+            let index = tabs.firstIndex(of: selection) ?? 0
+            let current = pointer.map { Self.tabIndex($0, width: width) } ?? index
+            let target = CGFloat(index) * width
+            let left = pointer.map { max(0, min($0 - inset - width / 2, width * CGFloat(tabs.count - 1))) } ?? target
+            let motion = reduceMotion ? nil : Animation.spring(response: 0.32, dampingFraction: 0.82)
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Color.apricot.opacity(scheme == .dark ? 0.115 : 0.085))
+                    .clipShape(Capsule())
+                    .frame(width: width)
+                    .offset(x: left)
+                    .animation(pointer == nil ? motion : nil, value: left)
+                    .allowsHitTesting(false)
+                HStack(spacing: 0) {
+                    ForEach(tabs, id: \.self) { tab in
+                        let active = tabs[current] == tab
+                        Button {
+                            selection = tab
+                        } label: {
+                            VStack(spacing: 4) {
+                                Image(systemName: tab.icon)
+                                    .font(.system(size: 19, weight: active ? .medium : .regular))
+                                    .frame(height: 22)
+                                    .accessibilityHidden(true)
+                                Text(language(tab.rawValue))
+                                    .font(.caption.weight(active ? .medium : .regular))
+                                    .lineLimit(1).minimumScaleFactor(0.72)
+                            }
+                            .frame(width: width)
+                            .frame(maxHeight: .infinity)
+                            .foregroundStyle(active ? Color.apricot : Color.quiet)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(selection == tab ? .isSelected : [])
+                    }
+                }
+            }
+            .padding(inset)
+            .background {
+                if solid {
+                    Capsule().fill(Color.panel)
+                } else {
+                    Capsule().fill(.regularMaterial)
+                        .overlay(Capsule().fill(Color.panel.opacity(0.96)))
+                }
+            }
+            .clipShape(Capsule())
+            .overlay(Capsule().stroke(Color.rule.opacity(0.68), lineWidth: 0.8))
+            .contentShape(Capsule())
+            .shadow(color: Color.black.opacity(scheme == .dark ? 0 : 0.022), radius: 6, y: 2)
+            .highPriorityGesture(DragGesture(minimumDistance: 5, coordinateSpace: .local)
+                .updating($pointer) { value, state, transaction in
+                    transaction.disablesAnimations = true
+                    state = value.location.x
+                }
+                .onEnded { value in
+                    guard value.location.y > -32, value.location.y < bounds.size.height + 32 else { return }
+                    selection = tabs[Self.tabIndex(value.location.x, width: width)]
+                })
+        }
+        .frame(height: max(62, min(84, scaledHeight + Self.inset * 2)))
+        .frame(maxWidth: 398)
+        .padding(.horizontal, 16)
+        .padding(.top, 6)
+        .padding(.bottom, 10)
     }
 }
