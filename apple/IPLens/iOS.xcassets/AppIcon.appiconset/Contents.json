@@ -9,6 +9,18 @@
       "platform": "ios",
       "size": "1024x1024",
       "filename": "AppIcon.png"
+    },
+    {
+      "idiom": "universal",
+      "platform": "ios",
+      "size": "1024x1024",
+      "filename": "DarkAppIcon.png",
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ]
     }
   ]
 }

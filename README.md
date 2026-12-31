@@ -1,10 +1,16 @@
-# IP Lens · 网络洞察
+# <picture><source media="(prefers-color-scheme: dark)" srcset="public/focus-dark.svg"><img src="public/focus.svg" width="36" height="36" alt=""></picture> IP Lens · 网络洞察
 
 中英文 IP 诊断工具，支持网页、iPhone、Mac 和桌面小组件。查看公网 IP、运营商、ASN、近似地区和家宽 / 机房线索，用当前设备测量主流服务的连通性与 HTTPS 响应时间。
 
 IP Lens checks IP ownership, network type, approximate location and HTTPS response times. The bilingual web app uses React, Vinext and Cloudflare Workers. The [iPhone, Mac and WidgetKit targets](apple/README.md) use SwiftUI. Licensed under MIT.
 
 **[在线体验](https://ip-lens-jr-1113.ipbgp-llc-6836.chatgpt.site)** · [检测方法](#检测结果的含义) · [贡献指南](CONTRIBUTING.md) · [MIT 许可证](LICENSE)
+
+## 图标
+
+「焦点」以 [focus.svg](public/focus.svg) 为母版。网站页眉和 Apple 应用内标志跟随界面外观，小组件与浏览器标签跟随系统。iPhone 桌面提供浅色和深色图标，Mac 程序坞使用浅底图标。
+
+在已安装项目依赖且可使用 `sharp@0.35.4` 的 Mac 上运行 `node scripts/render-icons.mjs apple` 可重新导出网页与 Apple 资源。省略 `apple` 时仅生成网页资源。常规构建直接使用已提交的文件，无需再次渲染。
 
 ## iPhone、Mac 和小组件
 

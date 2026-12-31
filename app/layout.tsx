@@ -6,7 +6,14 @@ const description = "检查公网 IP 的通用风险、VPN 和代理标记，比
 export const metadata: Metadata = {
   title, description,
   other: { "page-type": "software", "site-kind": "software", "theme-color": "#f7f8f9", "color-scheme": "light dark" },
-  icons: { icon: "/favicon.svg" },
+  manifest: "/site.webmanifest",
+  icons: {
+    icon: [
+      { url: "/favicon.ico?v=focus", sizes: "16x16 32x32 48x48", type: "image/x-icon" },
+      { url: "/favicon.svg?v=focus", sizes: "any", type: "image/svg+xml" },
+    ],
+    apple: { url: "/apple-touch-icon.png?v=focus", sizes: "180x180", type: "image/png" },
+  },
   openGraph: { type: "website", title, description },
 };
 

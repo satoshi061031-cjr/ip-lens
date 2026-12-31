@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>IP Lens Focus</title>
+  <g fill="#15171d" transform="rotate(-39 128 128)">
+    <path d="M14 142C6 133 7 119 18 105C49 65 105 41 152 46C176 48 198 58 210 74C173 65 135 71 100 88C66 104 43 128 37 157Q24 154 14 142Z"/>
+    <path transform="rotate(180 128 128)" d="M14 142C6 133 7 119 18 105C49 65 105 41 152 46C176 48 198 58 210 74C173 65 135 71 100 88C66 104 43 128 37 157Q24 154 14 142Z"/>
+  </g>
+  <circle fill="#5755d7" cx="128" cy="128" r="32"/>
+</svg>

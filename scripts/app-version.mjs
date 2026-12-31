@@ -15,14 +15,16 @@ const shared = [
   "lib/service-summary.js", "lib/english.ts", "lib/exit-checks.js", "lib/exit-signals.js",
   "hooks/use-ip-lens.ts", "lib/device-environment.js", "lib/ip-intelligence.js", "lib/land-runs.json", "lib/utils.ts",
   "lib/network.js", "lib/network.d.ts", "lib/reputation.js", "lib/speed-test.js", "lib/speed-test.d.ts",
-  "public/favicon.svg", "public/services/icons-credits.json",
+  "public/favicon.ico", "public/favicon.svg", "public/focus.svg", "public/focus-dark.svg",
+  "public/apple-touch-icon.png", "public/icon-192.png", "public/icon-512.png", "public/site.webmanifest",
+  "public/services/icons-credits.json",
   ...["antigravity", "bing", "claude", "github", "google-icon", "netflix", "openai", "reddit",
     "spotify", "tiktok", "wikipedia", "x", "youtube"].map(name => "public/services/" + name + ".svg"),
   "vendor/shadcn-tailwind-4.13.0.css", "vendor/shadcn-tailwind-4.13.0.LICENSE.md",
 ].sort();
 const extras = [
-  "scripts/app-version.mjs", "docs/network-speed-test.md", ".stitch/DESIGN.md", ".stitch/SITE.md",
-  ...["device-environment", "exit-checks", "ip-intelligence", "network", "proxycheck", "reputation", "service-summary", "speed-test"].map(name => "tests/" + name + ".test.mjs"),
+  "scripts/app-version.mjs", "scripts/render-icons.mjs", "docs/network-speed-test.md", ".stitch/DESIGN.md", ".stitch/SITE.md",
+  ...["device-environment", "exit-checks", "icons", "ip-intelligence", "network", "proxycheck", "reputation", "service-summary", "speed-test"].map(name => "tests/" + name + ".test.mjs"),
 ];
 const files = [...shared, ...extras];
 const manifest = "public/version.json";

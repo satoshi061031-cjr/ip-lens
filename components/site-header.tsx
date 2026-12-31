@@ -35,7 +35,8 @@ export default function SiteHeader({ active, onNavigate, onHistory, onSettings, 
     <header className="site-header">
       <div className="wrap header-inner">
         <a className="brand" href="#overview" onClick={(event) => {event.preventDefault(); onNavigate("overview");}}>
-          <img src="/favicon.svg" width="34" height="34" alt="" />
+          <img src="/focus.svg" className="brand-light" width="34" height="34" alt="" />
+          <img src="/focus-dark.svg" className="brand-dark" width="34" height="34" alt="" />
           IP Lens
         </a>
         <nav aria-label={tr("主导航")}>
